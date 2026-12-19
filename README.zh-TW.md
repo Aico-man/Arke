@@ -20,6 +20,9 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> 本倉庫是 [Koimsurai](https://github.com/Koimsurai) 的 [Arke](https://github.com/Koimsurai/Arke) 的非官方分支。原專案、官方版本和版權仍屬於原作者。本分支的改動見 [This fork](README.md#this-fork) 或 [本分支的改动](README.zh-CN.md#本分支的改动)。這些改動的問題請在本倉庫回報；Arke 本身的問題請到[原倉庫](https://github.com/Koimsurai/Arke/issues)。下文的下載和更新連結仍是原專案的官方版本，不包含本分支的改動。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke 開著預覽窗格和右鍵選單的資料夾">

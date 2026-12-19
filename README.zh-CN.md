@@ -20,6 +20,9 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> 本仓库是 [Koimsurai](https://github.com/Koimsurai) 的 [Arke](https://github.com/Koimsurai/Arke) 的非官方分支。原项目、官方版本和版权仍属于原作者。[本分支的改动](#本分支的改动)只存在于这个仓库。这些改动的问题请在本仓库反馈；Arke 本身的问题请到[原仓库](https://github.com/Koimsurai/Arke/issues)。下文的下载和更新链接仍是原项目的官方版本，不包含本分支的改动。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke 显示一个文件夹，带预览窗格和右键菜单">
@@ -87,6 +90,14 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 - **键盘与屏幕阅读器**：所有操作都能用键盘完成，快捷键都能更改（[键盘指南](docs/keyboard.md)，英文）；支持屏幕阅读器，已用 NVDA 检查过。
 
 [完整功能](docs/features.md)（英文）· [更新日志](CHANGELOG.zh-CN.md)
+
+## 本分支的改动
+
+本分支基于 [Koimsurai/Arke](https://github.com/Koimsurai/Arke)，并增加了下面这些改动。本页其余内容描述的仍是原项目。
+
+- **系统角标。** 本地项目会显示 Windows 画在图标左下角的小标记，例如版本控制或网盘状态。回答这些标记的处理程序留在单独的 `arke.exe --overlay-host` 进程里，慢的角标不会卡住列表、缩略图或菜单。窗口只读缓存；还没准备好的角标先不画。
+- **侧栏。** 原来以磁贴显示的收藏夹改成单列，左边图标、右边名称，字号与侧栏其他行相同。磁盘行保留用量条，去掉剩余容量文字，剩余空间仍在提示里。可展开的一级标题把箭头放在左侧，点箭头展开或收起。点“此电脑”的主体会打开与“主页”相同的页面，选中态跟着打开它的那个按钮。
+- **行内右键。** 点在图标或单元格文字上，仍打开项目菜单。未选中行的空白处打开文件夹菜单，并清除选择。已选中行的空白处仍打开项目菜单，与文件资源管理器一致。
 
 ## 性能
 
@@ -243,3 +254,5 @@ Arke 是播客 [Windows Weekly 第 1013 期](https://twit.tv/shows/windows-weekl
 [AGPL-3.0](LICENSE)。第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，依赖项的许可证文本见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 
 Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+
+本仓库是修改过的副本。上面的版权属于原作者。修改内容见[本分支的改动](#本分支的改动)。

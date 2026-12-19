@@ -20,6 +20,9 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <b>Русский</b> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> Этот репозиторий — неофициальный форк [Arke](https://github.com/Koimsurai/Arke) автора [Koimsurai](https://github.com/Koimsurai). Исходный проект, его выпуски и авторские права остаются у первоначального автора. Изменения этого форка перечислены в разделе [This fork](README.md#this-fork). О проблемах этих изменений сообщайте здесь, о проблемах самого Arke — в [исходном репозитории](https://github.com/Koimsurai/Arke/issues). Ссылки на загрузку и обновления ниже ведут на официальные сборки исходного проекта; изменений этого форка в них нет.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke показывает папку с областью просмотра и контекстным меню">

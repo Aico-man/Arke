@@ -20,6 +20,9 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> This repository is an unofficial fork of [Arke](https://github.com/Koimsurai/Arke) by [Koimsurai](https://github.com/Koimsurai). The original project, its releases and its copyright stay with the original author. The changes in [This fork](#this-fork) are only in this repository. Please report problems with those changes here, and problems with Arke itself to the [original repository](https://github.com/Koimsurai/Arke/issues). The downloads and update links below are the original project's official builds; they do not include this fork's changes.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke showing a folder with the preview pane and its context menu">
@@ -100,6 +103,14 @@ If Arke is useful to you, a ⭐ on GitHub helps other people find it.
   changed ([keyboard guide](docs/keyboard.md)), and it works with screen readers (checked with NVDA).
 
 [All features](docs/features.md) · [Questions and known limitations](docs/faq.md) · [All documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+
+## This fork
+
+This fork starts from [Koimsurai/Arke](https://github.com/Koimsurai/Arke) and adds the following. Everything else on this page describes the original project.
+
+- **Shell icon overlays.** Local items show the small badge Windows draws in the bottom-left corner of an icon, such as a version-control or cloud mark. The handlers that answer stay in a separate `arke.exe --overlay-host` process, so a slow badge cannot stall the list, the thumbnails or the menus. The window only reads a cache; an overlay that is not ready yet is drawn as none.
+- **Sidebar.** Favorites that were tiles are one column of icon-and-name rows, at the same text size as the other sidebar rows. Drive rows keep the usage bar; the free-space text is gone, and the amount stays on the tooltip. Expandable first-level headings put the chevron on the left: the chevron expands or collapses the section. This PC's body opens the same page as Home, and the selected row follows the button that opened it.
+- **Right-click on a row.** The icon or a cell's text still opens the item menu. The blank space of a row that is not selected opens the folder menu and clears the selection. A selected row keeps the item menu from its blank space, matching File Explorer.
 
 ## Performance
 
@@ -311,3 +322,5 @@ next time you see a double one. The name is also a nod to the Arc browser.
 dependencies' license texts in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+
+This repository is a modified copy. The copyright above is the original author's. The modifications are listed under [This fork](#this-fork).

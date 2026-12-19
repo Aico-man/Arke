@@ -20,6 +20,9 @@ GPU 렌더링, Rust로 작성, 작은 exe 하나.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <b>한국어</b></p>
 
+> [!IMPORTANT]
+> 이 저장소는 [Koimsurai](https://github.com/Koimsurai)의 [Arke](https://github.com/Koimsurai/Arke)를 비공식적으로 포크한 것입니다. 원 프로젝트, 공식 릴리스, 저작권은 원작자에게 있습니다. 이 포크의 변경 사항은 [This fork](README.md#this-fork)에 있습니다. 그 변경에 대한 문제는 여기에, Arke 자체의 문제는 [원 저장소](https://github.com/Koimsurai/Arke/issues)에 알려 주세요. 아래의 다운로드와 업데이트 링크는 원 프로젝트의 공식 빌드이며, 이 포크의 변경은 포함하지 않습니다.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="미리 보기 창과 바로 가기 메뉴가 열린 폴더를 표시하는 Arke">

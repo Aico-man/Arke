@@ -20,6 +20,9 @@ GPU レンダリング、Rust 製、小さな exe 1 つ。</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>日本語</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> このリポジトリは [Koimsurai](https://github.com/Koimsurai) による [Arke](https://github.com/Koimsurai/Arke) の非公式フォークです。元のプロジェクト、公式リリース、著作権は原作者に帰属します。このフォークの変更は [This fork](README.md#this-fork) にあります。その変更の問題はここで報告し、Arke 自体の問題は[元のリポジトリ](https://github.com/Koimsurai/Arke/issues)へお願いします。以下のダウンロードと更新のリンクは元プロジェクトの公式ビルドで、このフォークの変更は含まれません。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="プレビュー ペインとコンテキスト メニューを表示してフォルダーを開いた Arke">

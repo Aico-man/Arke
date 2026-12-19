@@ -20,6 +20,9 @@ GPU-gerendert, in Rust geschrieben, eine kleine exe.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <b>Deutsch</b> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!IMPORTANT]
+> Dieses Repository ist ein inoffizieller Fork von [Arke](https://github.com/Koimsurai/Arke) von [Koimsurai](https://github.com/Koimsurai). Das ursprüngliche Projekt, seine Releases und das Urheberrecht bleiben beim ursprünglichen Autor. Die Änderungen dieses Forks stehen unter [This fork](README.md#this-fork). Probleme mit diesen Änderungen bitte hier melden, Probleme mit Arke selbst im [ursprünglichen Repository](https://github.com/Koimsurai/Arke/issues). Die Download- und Update-Links weiter unten sind die offiziellen Builds des ursprünglichen Projekts und enthalten die Änderungen dieses Forks nicht.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke zeigt einen Ordner mit Vorschaubereich und Kontextmenü">
