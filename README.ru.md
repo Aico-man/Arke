@@ -23,6 +23,9 @@
 > [!IMPORTANT]
 > Этот репозиторий — неофициальный форк [Arke](https://github.com/Koimsurai/Arke) автора [Koimsurai](https://github.com/Koimsurai). Исходный проект, его выпуски и авторские права остаются у первоначального автора. Изменения этого форка перечислены в разделе [This fork](README.md#this-fork). О проблемах этих изменений сообщайте здесь, о проблемах самого Arke — в [исходном репозитории](https://github.com/Koimsurai/Arke/issues). Ссылки на загрузку и обновления ниже ведут на официальные сборки исходного проекта; изменений этого форка в них нет.
 
+> [!WARNING]
+> Сборки этого форка не обновляются с официальных выпусков Arke. Встроенное обновление проверяет только [Aico-man/Arke](https://github.com/Aico-man/Arke/releases). Установка официальной версии заменит этот форк и уберёт его изменения.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke показывает папку с областью просмотра и контекстным меню">

@@ -23,6 +23,9 @@ GPU-gerendert, in Rust geschrieben, eine kleine exe.</p>
 > [!IMPORTANT]
 > Dieses Repository ist ein inoffizieller Fork von [Arke](https://github.com/Koimsurai/Arke) von [Koimsurai](https://github.com/Koimsurai). Das ursprüngliche Projekt, seine Releases und das Urheberrecht bleiben beim ursprünglichen Autor. Die Änderungen dieses Forks stehen unter [This fork](README.md#this-fork). Probleme mit diesen Änderungen bitte hier melden, Probleme mit Arke selbst im [ursprünglichen Repository](https://github.com/Koimsurai/Arke/issues). Die Download- und Update-Links weiter unten sind die offiziellen Builds des ursprünglichen Projekts und enthalten die Änderungen dieses Forks nicht.
 
+> [!WARNING]
+> Builds dieses Forks aktualisieren sich nicht über die offiziellen Arke-Releases. Die Aktualisierung in der App prüft nur [Aico-man/Arke](https://github.com/Aico-man/Arke/releases). Eine offizielle Version ersetzt diesen Fork und entfernt seine Änderungen.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke zeigt einen Ordner mit Vorschaubereich und Kontextmenü">

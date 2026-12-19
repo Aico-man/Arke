@@ -23,6 +23,9 @@ GPU レンダリング、Rust 製、小さな exe 1 つ。</p>
 > [!IMPORTANT]
 > このリポジトリは [Koimsurai](https://github.com/Koimsurai) による [Arke](https://github.com/Koimsurai/Arke) の非公式フォークです。元のプロジェクト、公式リリース、著作権は原作者に帰属します。このフォークの変更は [This fork](README.md#this-fork) にあります。その変更の問題はここで報告し、Arke 自体の問題は[元のリポジトリ](https://github.com/Koimsurai/Arke/issues)へお願いします。以下のダウンロードと更新のリンクは元プロジェクトの公式ビルドで、このフォークの変更は含まれません。
 
+> [!WARNING]
+> このフォークのビルドは公式の Arke リリースからは更新しません。アプリ内の更新は [Aico-man/Arke](https://github.com/Aico-man/Arke/releases) だけを確認します。公式版を入れるとこのフォークは置き換わり、フォークの変更も消えます。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="プレビュー ペインとコンテキスト メニューを表示してフォルダーを開いた Arke">

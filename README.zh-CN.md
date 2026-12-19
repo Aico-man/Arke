@@ -23,6 +23,9 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 > [!IMPORTANT]
 > 本仓库是 [Koimsurai](https://github.com/Koimsurai) 的 [Arke](https://github.com/Koimsurai/Arke) 的非官方分支。原项目、官方版本和版权仍属于原作者。[本分支的改动](#本分支的改动)只存在于这个仓库。这些改动的问题请在本仓库反馈；Arke 本身的问题请到[原仓库](https://github.com/Koimsurai/Arke/issues)。下文的下载和更新链接仍是原项目的官方版本，不包含本分支的改动。
 
+> [!WARNING]
+> 本分支的构建不会从官方 Arke 版本更新。程序内的更新只检查 [Aico-man/Arke](https://github.com/Aico-man/Arke/releases)。如果安装官方版本，会替换掉本分支，本分支的改动也会一起消失。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke 显示一个文件夹，带预览窗格和右键菜单">
@@ -93,7 +96,7 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 ## 本分支的改动
 
-本分支基于 [Koimsurai/Arke](https://github.com/Koimsurai/Arke)，并增加了下面这些改动。本页其余内容描述的仍是原项目。
+本分支基于 [Koimsurai/Arke](https://github.com/Koimsurai/Arke)，并增加了下面这些改动。本页其余内容描述的仍是原项目。本分支的构建只向 [Aico-man/Arke](https://github.com/Aico-man/Arke/releases) 检查更新，不会安装官方 Arke 版本。
 
 - **系统角标。** 本地项目会显示 Windows 画在图标左下角的小标记，例如版本控制或网盘状态。回答这些标记的处理程序留在单独的 `arke.exe --overlay-host` 进程里，慢的角标不会卡住列表、缩略图或菜单。窗口只读缓存；还没准备好的角标先不画。
 - **侧栏。** 原来以磁贴显示的收藏夹改成单列，左边图标、右边名称，字号与侧栏其他行相同。磁盘行保留用量条，去掉剩余容量文字，剩余空间仍在提示里。可展开的一级标题把箭头放在左侧，点箭头展开或收起。点“此电脑”的主体会打开与“主页”相同的页面，选中态跟着打开它的那个按钮。
