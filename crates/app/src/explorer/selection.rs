@@ -1174,7 +1174,9 @@ impl Explorer {
         cx.notify();
     }
 
-    /// Records a press on an item's name; the item's own press handler runs next.
+    /// Records a press on an item's name; the item's own press handler runs next. Left and right
+    /// both record it: the left press reads it for rename and the marquee, the right press for
+    /// whether the folder menu or the item's menu opens.
     pub(super) const fn on_name_pressed(&mut self, ix: usize) {
         self.press.name = Some(ix);
     }

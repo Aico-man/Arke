@@ -459,7 +459,7 @@ impl Explorer {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.on_row_right_down(ix, event, window, cx);
+                    this.on_item_right_down(ix, event, window, cx);
                 }),
             )
             // The first moves of a right drag, before the window-wide listener exists.

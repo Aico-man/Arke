@@ -167,7 +167,8 @@ pub(super) enum RenamePlace {
 /// ([`OverItems`]); the text wraps there only while the input is set to (`TextInput::set_wrap`,
 /// see `Explorer::rename_wrap`).
 ///
-/// `on_press`: a press on the name itself (not the space after it), for click-to-rename (#89).
+/// `on_press`: a press on the name itself (not the space after it), for click-to-rename (#89)
+/// and for telling a right click on the name from one on the row's blank space.
 pub(super) fn name_cell(
     entry: &Entry,
     rename: Option<(Entity<TextInput>, Option<NameError>)>,
@@ -252,7 +253,14 @@ pub(super) fn name_cell(
                     .truncate()
                     .child(shown)
                     .when_some(on_press, |d, press| {
-                        d.on_mouse_down(MouseButton::Left, press)
+                        let press = Rc::new(press);
+                        let on_right = Rc::clone(&press);
+                        d.on_mouse_down(MouseButton::Left, move |event, window, cx| {
+                            press(event, window, cx);
+                        })
+                        .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                            on_right(event, window, cx);
+                        })
                     }),
             )
             .into_any_element(),

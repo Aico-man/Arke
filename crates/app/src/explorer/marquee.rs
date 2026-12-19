@@ -183,12 +183,13 @@ impl Explorer {
         self.marquee.as_ref().is_none_or(|m| m.row != Some(ix))
     }
 
-    /// Whether a left press at `position` on item `ix`'s row lands on the row's blank space rather
+    /// Whether a press at `position` on item `ix`'s row lands on the row's blank space rather
     /// than on the item's icon or the text of one of its cells, in the Details view or the column
     /// view's current column (`on_name`: it landed on the name, whose own handler tells). Measured
     /// only now, at the press, and only the cell under the pointer: drawing the rows costs
-    /// nothing more. A text cut off with an ellipsis covers its cell.
-    fn press_on_blank(
+    /// nothing more. A text cut off with an ellipsis covers its cell. Left presses use this for
+    /// the marquee; right presses use it for the folder menu.
+    pub(super) fn press_on_blank(
         &self,
         ix: usize,
         on_name: bool,

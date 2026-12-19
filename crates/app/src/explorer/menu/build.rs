@@ -28,6 +28,29 @@ use crate::settings::SettingsStore;
 const EARLY_MENU_FOR: Duration = Duration::from_secs(3);
 
 impl Explorer {
+    /// Right press on item `ix`'s row. The blank space of a row that isn't selected opens the
+    /// folder menu, as a press on empty list space does; the icon, a cell's text, and any press
+    /// on a row that is already selected open the item's menu.
+    pub(crate) fn on_item_right_down(
+        &mut self,
+        ix: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let on_name = self.press.name.take() == Some(ix);
+        let selected = self
+            .view()
+            .and_then(|v| v.get(ix).map(|e| self.selection.contains(&e.name)))
+            .unwrap_or(false);
+        if !selected && self.press_on_blank(ix, on_name, event.position, window) {
+            cx.stop_propagation();
+            self.on_list_right_down(event, window, cx);
+            return;
+        }
+        self.on_row_right_down(ix, event, window, cx);
+    }
+
     /// Right-click on an item: if it isn't selected, select only it (like Explorer), then open the
     /// menu.
     pub(crate) fn on_row_right_down(
