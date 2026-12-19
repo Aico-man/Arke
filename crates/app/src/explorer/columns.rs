@@ -659,6 +659,7 @@ impl Explorer {
             // Items cut from the level stay faded here after going into a folder beside them, as
             // in the list.
             cut: self.level_cut_flags(&entries, &dir, range.clone(), cx),
+            overlays: self.overlays_for(Some(&dir), &entries, range.clone(), theme::icon(), cx),
             // The icons are too small for an app's badge, and the cloud states aren't read here.
             ..Marks::default()
         };

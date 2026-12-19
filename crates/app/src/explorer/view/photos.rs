@@ -9,7 +9,8 @@
 //! there. Hovering lays a light wash over it and shows its name in a small label; a selected
 //! picture takes the accent's ring and wash, the keyboard's item a thinner ring. Items that aren't
 //! pictures (folders, documents) are square tiles with their icon and name. Their marks (cloud
-//! state, shortcut arrow, dimming) are the other views' ([`Decoration`]), laid over the picture.
+//! state, shortcut arrow, system overlay, dimming) are the other views' ([`Decoration`]), laid
+//! over the picture.
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -374,6 +375,7 @@ impl Explorer {
             None => icon_body(decor.visual(entry, icon, icon, scale)),
         };
         let arrow = picture.and_then(|_| decor.arrow_on_picture(icon));
+        let overlay = picture.and_then(|_| decor.overlay_on_picture(icon));
         // A picture's name shows when hovered (or always while it is renamed); anything else's
         // under its icon.
         let caption = match rename {
@@ -416,6 +418,7 @@ impl Explorer {
             .map(|tile| decor.dress(tile))
             .child(body)
             .children(arrow)
+            .children(overlay)
             .child(selection_layer(state, radius, &group))
             .children(caption)
             .children(play)

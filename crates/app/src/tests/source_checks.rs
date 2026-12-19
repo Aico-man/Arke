@@ -1447,6 +1447,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "thumb_host.rs STATE",
         "thumbnail helper process handle; never drawn",
     ),
+    (
+        "overlay_host.rs STATE",
+        "overlay helper process handle; never drawn",
+    ),
     ("update.rs FOUND", "how Arke was installed, read once"),
     (
         "update.rs MISSING",
@@ -1711,6 +1715,10 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     (
         "media.rs GlobalMedia",
         "holds the media store entity, which views observe",
+    ),
+    (
+        "overlay_host.rs GlobalOverlay",
+        "holds the overlay store entity, which views observe",
     ),
     (
         "op_center.rs ToastDelays",

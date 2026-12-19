@@ -863,6 +863,11 @@ impl Explorer {
         self.ensure_filtered(cx);
         self.try_reselect_after_delete();
         self.resolve_cursor();
+        if let Some(dir) = self.current_path() {
+            let dir = dir.to_path_buf();
+            self.overlays
+                .update(cx, |overlays, cx| overlays.forget_dir(&dir, cx));
+        }
         cx.notify();
     }
 

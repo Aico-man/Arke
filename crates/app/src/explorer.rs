@@ -167,6 +167,7 @@ pub(crate) use view::toasts::{error_toast_keyed, toast_width};
 
 use crate::bench::Bench;
 use crate::media::MediaStore;
+use crate::overlay_host::OverlayStore;
 use crate::redraw::Stores;
 use crate::settings::{Density, SettingsStore};
 use crate::shell::WindowRef;
@@ -1152,6 +1153,8 @@ pub(crate) struct Explorer {
     /// Details view tree: expanded folders and their listings (`explorer/tree.rs`).
     tree: tree::Tree,
     pub(crate) media: Entity<MediaStore>,
+    /// System icon overlays, cached; the UI thread only reads them.
+    pub(crate) overlays: Entity<OverlayStore>,
     /// Parent window (HWND) for file operation dialogs.
     owner: Option<WindowRef>,
     pub(crate) renaming: Option<ops::Renaming>,
@@ -1445,6 +1448,7 @@ impl Explorer {
         let filter_input = cx.new(|cx| TextInput::new(t!("filter.placeholder").to_string(), cx));
         // Thumbnail and system icon cache is shared app-wide; repaint when new images load.
         let media = MediaStore::global(&services, cx);
+        let overlays = OverlayStore::global(Arc::clone(&services.shell), cx);
         let settings = SettingsStore::global(cx);
         let folder_views = crate::folder_views::FolderViewStore::global(cx);
         let preview =
@@ -1452,6 +1456,7 @@ impl Explorer {
         let mut subscriptions = vec![
             cx.subscribe_in(&preview, window, Self::on_preview_event),
             cx.observe(&media, |_, _, cx| cx.notify()),
+            cx.observe(&overlays, |_, _, cx| cx.notify()),
             cx.observe(&settings, Self::on_settings_changed),
             cx.observe(&folder_views, Self::on_folder_views_changed),
             cx.subscribe_in(&path_input, window, Self::on_path_event),
@@ -1562,6 +1567,7 @@ impl Explorer {
             sort_options: sortopts::SortOptions::new(),
             tree: tree::Tree::new(settings.read(cx).settings.details_tree),
             media,
+            overlays,
             owner: Self::owner_from(window),
             renaming: None,
             rename_in_flight: None,

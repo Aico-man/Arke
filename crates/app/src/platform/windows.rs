@@ -52,8 +52,8 @@ pub(crate) use arke_platform::windows::{
 pub(crate) use arke_platform::windows::{
     app_id, bitlocker, cloud, devnotify, dragimage, e_hook, eject, elevation, external_pipe,
     fast_copy, fast_recycle, fileops, folder_visit, hotkey, http, icons, jumplist, long_path, menu,
-    menu_parts, net, open_together, open_with, openinfolder, optical, packaged, pdf, picker,
-    process, program_drop, quick_access, recycle, redirection_guard, registry, shell_drop,
+    menu_parts, net, open_together, open_with, openinfolder, optical, overlays, packaged, pdf,
+    picker, process, program_drop, quick_access, recycle, redirection_guard, registry, shell_drop,
     shell_new, shell_notify, takeover, taskbar_progress, text, to_explorer, tray, viewsite,
     virtual_drop,
 };
@@ -1776,6 +1776,22 @@ impl Shell for WinShell {
     fn app_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
         debug_assert!(!arke_core::fs::is_ui_thread());
         crate::platform::windows::icons::default_app_icon(ext, px)
+    }
+
+    fn icon_overlay(
+        &self,
+        path: &Path,
+        px: u32,
+    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+        debug_assert!(!arke_core::fs::is_ui_thread());
+        if arke_core::site::off_disk(path) {
+            return Ok(None);
+        }
+        // No handler registered: nothing to ask, and no host to start.
+        if !crate::platform::windows::overlays::registered() {
+            return Ok(None);
+        }
+        crate::overlay_host::icon_overlay(path, px).map_err(|e| ShellError::Host(e.to_string()))
     }
 
     fn video_thumbnail(

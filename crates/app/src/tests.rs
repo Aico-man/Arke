@@ -80,6 +80,7 @@ mod op_pause;
 mod open_ahead;
 mod open_many;
 mod ops_panel;
+mod overlays;
 mod page_filter;
 mod paste_data;
 mod phone_writes;
@@ -357,6 +358,13 @@ struct FakeShell {
     type_icon_sizes: Mutex<Vec<u32>>,
     /// Extensions whose default app's icon was asked for (#280).
     app_icons: Mutex<Vec<String>>,
+    /// Paths asked for a system overlay.
+    overlays: Mutex<Vec<PathBuf>>,
+    /// File names that have a system overlay. Empty unless a test says so, so other tests'
+    /// icons aren't joined by overlays.
+    overlay_names: Mutex<Vec<String>>,
+    /// How long each overlay query waits, for a test that holds the overlay thread.
+    overlay_delay: Mutex<Duration>,
     /// The extensions whose default app has an icon; none unless a test says so, so other tests'
     /// pictures aren't joined by badges.
     app_icon_types: Mutex<Vec<String>>,
@@ -2250,6 +2258,31 @@ impl Shell for FakeShell {
             height: px,
             rgba: vec![255; (px * px * 4) as usize],
         })
+    }
+
+    fn icon_overlay(
+        &self,
+        path: &Path,
+        px: u32,
+    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+        assert!(
+            !arke_core::fs::is_ui_thread(),
+            "icon_overlay called on the UI thread"
+        );
+        self.overlays.lock().push(path.to_path_buf());
+        let delay = *self.overlay_delay.lock();
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
+        let name = path
+            .file_name()
+            .map_or_default(|n| n.to_string_lossy().into_owned());
+        let has = self.overlay_names.lock().iter().any(|n| n == &name);
+        Ok(has.then(|| arke_core::thumbs::Thumbnail {
+            width: px.max(1),
+            height: px.max(1),
+            rgba: vec![180; (px.max(1) * px.max(1) * 4) as usize],
+        }))
     }
 
     fn device_thumbnail(&self, path: &Path) -> Result<Option<Vec<u8>>, ShellError> {

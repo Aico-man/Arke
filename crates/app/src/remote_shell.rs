@@ -2069,6 +2069,16 @@ impl Shell for RemoteShell {
     fn app_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
         self.inner.app_icon(ext, px)
     }
+    fn icon_overlay(
+        &self,
+        path: &Path,
+        px: u32,
+    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+        if off_disk(path) {
+            return Ok(None);
+        }
+        self.inner.icon_overlay(path, px)
+    }
     fn video_thumbnail(
         &self,
         path: &Path,

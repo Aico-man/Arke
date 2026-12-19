@@ -1546,6 +1546,17 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
 
+    /// The system overlay drawn on `path`'s icon (the badge in the bottom-left corner), about
+    /// `px` pixels wide. `Ok(None)`: the file has none. `Err`: none could be asked for (the
+    /// overlay host can't start), which says nothing about the file. Background thread.
+    fn icon_overlay(
+        &self,
+        _path: &Path,
+        _px: u32,
+    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+        Ok(None)
+    }
+
     /// Windows' thumbnail of a video (a frame), fitted within `max_side`, made in a separate
     /// process. Background thread; may take seconds. `Ok(None)`: the file has none. `Err`: none
     /// could be asked for (the process can't start), which says nothing about the file.

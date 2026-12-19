@@ -2,10 +2,10 @@
 //!
 //! [`Explorer::decoration`] works one [`Decoration`] out from the item, the display settings and
 //! what the view looked up for the items on screen ([`Marks`], once a frame): the name as shown
-//! and the words a search found in it, the icon, the shortcut arrow and the default app's badge,
-//! the cloud state, whether the item is dimmed as hidden or faded as cut, and the tooltip of a
-//! name cut off. A view places these parts and decides none of them, so a mark can't be in one
-//! view and missing in another.
+//! and the words a search found in it, the icon, the shortcut arrow, the system overlay and the
+//! default app's badge, the cloud state, whether the item is dimmed as hidden or faded as cut,
+//! and the tooltip of a name cut off. A view places these parts and decides none of them, so a
+//! mark can't be in one view and missing in another.
 //!
 //! One is made for every item drawn, in every frame: it only puts together what is known, and
 //! reads and asks nothing.
@@ -19,8 +19,8 @@ use arke_core::entry::CloudStatus;
 use arke_core::index_query::{Clock, Query};
 use arke_core::name_words::NameWords;
 use gpui::{
-    AnyElement, App, Context, Div, Pixels, RenderImage, SharedString, Stateful, div, prelude::*,
-    svg,
+    AnyElement, App, Context, Div, ObjectFit, Pixels, RenderImage, SharedString, Stateful, div,
+    img, prelude::*, svg,
 };
 use rust_i18n::t;
 
@@ -30,7 +30,7 @@ use super::super::details::{link_arrow, with_link_badge};
 use super::super::ops::CutMarks;
 use super::cells::{
     entry_icon, folder_with_pictures, is_system_icon_image, known_folder_icon, known_glyph,
-    lists_shares, own_visual, with_app_badge,
+    lists_shares, own_visual, with_app_badge, with_overlay_badge,
 };
 use super::name_text::NameText;
 use crate::assets::Icon;
@@ -51,6 +51,8 @@ pub(in crate::explorer) struct Marks {
     /// The icons of the apps that open them ([`Explorer::badges_for`]); none where the icons are
     /// too small to carry one.
     pub(in crate::explorer) apps: Vec<Option<Arc<RenderImage>>>,
+    /// Their system overlays ([`Explorer::overlays_for`]), once known.
+    pub(in crate::explorer) overlays: Vec<Option<Arc<RenderImage>>>,
     /// What the symbolic links to files among them lead to ([`Explorer::link_targets`]).
     pub(in crate::explorer) targets: Vec<Option<Entry>>,
     /// Which of them are known folders ([`Explorer::known_folders`]).
@@ -99,6 +101,11 @@ fn is_nested(entry: &Entry) -> bool {
     arke_core::tree::parent(&entry.name).is_some()
 }
 
+/// Shortcuts and links already show an arrow in the bottom-left corner, so they take no overlay.
+fn skips_overlay(entry: &Entry) -> bool {
+    entry.is_link() || matches!(entry.extension(), "lnk" | "url")
+}
+
 /// The icon an item is drawn with.
 enum ItemIcon {
     /// A server's share.
@@ -134,6 +141,7 @@ pub(in crate::explorer) struct Decoration {
     /// A `.lnk`, whose icon has the arrow already, but not its target's thumbnail when it shows that
     /// instead (#1660): then it gets the arrow too ([`Self::shows_target`]).
     shortcut: bool,
+    overlay: Option<Arc<RenderImage>>,
     app: Option<Arc<RenderImage>>,
     cloud: Option<CloudStatus>,
     locked: bool,
@@ -155,11 +163,14 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Marks {
         let apps = self.badges_for(entries, items.clone(), &images, icon, cx);
-        let here = self.current_path();
+        let here = self.current_path().map(Path::to_path_buf);
+        let overlays = self.overlays_for(here.as_deref(), entries, items.clone(), icon, cx);
+        let here = here.as_deref();
         Marks {
             shares: lists_shares(here),
             images,
             apps,
+            overlays,
             targets: self.link_targets(here, entries, items.clone(), cx),
             known: self.known_folders(here, entries, items, cx),
             cut: self.cut_flags(names, cx),
@@ -171,6 +182,50 @@ impl Explorer {
             locked: self.locked_flags(names),
             words: self.searched_words(),
         }
+    }
+
+    /// The system overlay each of the items `items` of `entries` in `dir` wears, once known.
+    /// Only the cache is read here: items still unknown are asked of the overlay thread, and
+    /// drawn without one until the answer arrives. Paths that aren't on a local disk aren't
+    /// asked. Shortcuts and links keep their arrow and aren't asked either.
+    pub(in crate::explorer) fn overlays_for(
+        &mut self,
+        dir: Option<&Path>,
+        entries: &[Entry],
+        items: impl Iterator<Item = usize>,
+        icon: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Vec<Option<Arc<RenderImage>>> {
+        let Some(dir) = dir else {
+            return Vec::new();
+        };
+        if !crate::overlay_host::may_ask(dir) {
+            return Vec::new();
+        }
+        let px = crate::media::icon_source_px(f32::from(icon), self.measured.ui_scale);
+        let paths: Vec<Option<std::path::PathBuf>> = items
+            .map(|ix| {
+                let entry = entries.get(ix)?;
+                if skips_overlay(entry) {
+                    return None;
+                }
+                let path = dir.join(&*entry.name);
+                crate::overlay_host::may_ask(&path).then_some(path)
+            })
+            .collect();
+        let wanted: Vec<(std::path::PathBuf, u32)> = paths
+            .iter()
+            .flatten()
+            .map(|path| (path.clone(), px))
+            .collect();
+        let view = cx.entity_id();
+        self.overlays
+            .update(cx, |overlays, cx| overlays.want(view, wanted, cx));
+        let store = self.overlays.read(cx);
+        paths
+            .iter()
+            .map(|path| path.as_ref().and_then(|path| store.get(path, px)))
+            .collect()
     }
 
     /// The words typed in the search box, as they are looked for in names: in the folder's own
@@ -195,6 +250,7 @@ impl Explorer {
         let here = self.current_path() == Some(root);
         Marks {
             images: self.hit_icons(root, hits, cx),
+            overlays: self.overlays_for(Some(root), hits, 0..hits.len(), theme::icon(), cx),
             targets: self.link_targets(Some(root), hits, 0..hits.len(), cx),
             known: self.known_folders(Some(root), hits, 0..hits.len(), cx),
             cut: self.hits_cut(root, hits, cx),
@@ -297,6 +353,7 @@ impl Explorer {
             icon,
             link: entry.is_link(),
             shortcut: entry.extension() == "lnk",
+            overlay: marks.overlays.get(k).cloned().flatten(),
             app: marks.apps.get(k).cloned().flatten(),
             cloud: marks.cloud.of(entry),
             locked: marks.locked.get(k).copied().unwrap_or(false),
@@ -429,6 +486,25 @@ impl Decoration {
         })
     }
 
+    /// The system overlay over a picture that fills its tile, as on an icon `icon` wide.
+    /// Shortcuts and links keep their arrow and take none.
+    pub(super) fn overlay_on_picture(&self, icon: Pixels) -> Option<Div> {
+        if self.link || self.shortcut {
+            return None;
+        }
+        let overlay = self.overlay.clone()?;
+        #[cfg(test)]
+        self.drew("overlay");
+        Some(
+            div()
+                .absolute()
+                .left_0()
+                .bottom_0()
+                .size(icon)
+                .child(img(overlay).size(icon).object_fit(ObjectFit::Contain)),
+        )
+    }
+
     /// The item's own picture, if that is what it shows ([`ItemIcon::Own`]).
     pub(super) fn picture(&self) -> Option<&Arc<RenderImage>> {
         if let ItemIcon::Own(image) = &self.icon {
@@ -439,8 +515,9 @@ impl Decoration {
     }
 
     /// The item's icon, `icon` wide, or its thumbnail, `image` wide, on a display scaled by
-    /// `scale`: with the shortcut arrow of a symlink or junction, and the icon of the app that
-    /// opens it on one of Arke's own type icons (#280).
+    /// `scale`: with the shortcut arrow of a symlink or junction, the system overlay in the
+    /// bottom-left corner when there is no arrow, and the icon of the app that opens it on one
+    /// of Arke's own type icons (#280).
     pub(in crate::explorer) fn visual(
         &self,
         entry: &Entry,
@@ -459,10 +536,14 @@ impl Decoration {
             ItemIcon::Target(target) => entry_icon(target, icon),
             ItemIcon::Type => entry_icon(entry, icon),
         };
+        // A shortcut's icon already has the arrow, and a link draws Arke's: neither takes an
+        // overlay on top of that.
         let visual = if arrow {
             with_link_badge(visual, icon)
-        } else {
+        } else if self.shortcut {
             visual
+        } else {
+            with_overlay_badge(visual, self.overlay.clone(), icon)
         };
         with_app_badge(visual, self.app.clone(), icon)
     }
@@ -491,6 +572,9 @@ impl Decoration {
         }
         if arrow {
             self.drew("link arrow");
+        }
+        if !arrow && !self.shortcut && self.overlay.is_some() {
+            self.drew("overlay");
         }
         if self.app.is_some() && super::cells::app_badge_side(icon).is_some() {
             self.drew("app badge");

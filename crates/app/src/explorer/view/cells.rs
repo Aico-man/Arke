@@ -561,6 +561,36 @@ pub(crate) fn app_badge_side(icon: Pixels) -> Option<Pixels> {
     })
 }
 
+/// `visual`, an item's icon `icon` wide, with the system overlay (`overlay`) over it: the badge
+/// File Explorer draws in the bottom-left corner. The picture is the overlay at the icon's size,
+/// transparent except for the badge. `visual` as it is without one.
+pub(crate) fn with_overlay_badge(
+    visual: AnyElement,
+    overlay: Option<Arc<RenderImage>>,
+    icon: Pixels,
+) -> AnyElement {
+    let Some(overlay) = overlay else {
+        return visual;
+    };
+    // The wrapper keeps the visual's own size: a thumbnail is wider than the icon, and sizing
+    // the box to the icon would shrink it. The overlay picture is the icon's size, badge in
+    // the bottom-left corner.
+    div()
+        .relative()
+        .flex_none()
+        .child(visual)
+        .child(
+            div()
+                .debug_selector(|| "overlay-badge".to_owned())
+                .absolute()
+                .left_0()
+                .bottom_0()
+                .size(icon)
+                .child(img(overlay).size(icon).object_fit(ObjectFit::Contain)),
+        )
+        .into_any_element()
+}
+
 /// `visual`, an item's icon `icon` wide, with the icon of the app that opens it (`badge`, see
 /// [`crate::media::MediaKey::app_badge`]) in its bottom-right corner, as File Explorer's type
 /// icons carry the app's (#280). `visual` as it is without a badge.
