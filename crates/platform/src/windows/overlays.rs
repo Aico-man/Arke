@@ -42,7 +42,9 @@ pub fn registered() -> bool {
 /// overlay, or the shell has none for it. Call from a background thread in the overlay host.
 pub fn icon_overlay(path: &Path, px: u32) -> Option<Thumbnail> {
     let _com = Com::init().ok()?;
-    let w = wide(path.as_os_str());
+    // Past `MAX_PATH` the shell takes the short form (#645).
+    let form = crate::windows::long_path::shell_form(path);
+    let w = wide(form.as_os_str());
     let mut info = SHFILEINFOW::default();
     // SAFETY: COM is initialized on this thread; w is NUL-terminated and outlives the call; info
     // is a correctly sized out struct. The file is read for its overlay, as File Explorer does.

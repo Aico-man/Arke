@@ -158,6 +158,13 @@ fn overlays_are_not_asked_off_the_disk() {
     assert!(!may_ask(Path::new("sftp://u@h/x")));
     assert!(!may_ask(Path::new("mtp://phone/DCIM")));
     assert!(!may_ask(Path::new("archive://C:/docs/pack.zip!/a.txt")));
+    for root in crate::platform::sys::network_drive_roots() {
+        assert!(
+            !may_ask(&root.join("plain.txt")),
+            "mapped drive {}",
+            root.display()
+        );
+    }
 }
 
 /// The photo wall draws the same overlay on an item that shows its icon.

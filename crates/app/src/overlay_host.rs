@@ -16,9 +16,11 @@
 //!
 //! On systems without this host the store still runs; the shell answers that there is no overlay.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use arke_core::thumbs::Thumbnail;
@@ -58,6 +60,12 @@ const IDLE: Duration = Duration::from_millis(400);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 #[cfg(test)]
 const SPAWN_COOLDOWN: Duration = Duration::from_millis(300);
+/// Most overlay answers kept. Files without an overlay cost a path; files with one share a
+/// picture with the others that look the same. Past this, the least recently read answers go.
+#[cfg(not(test))]
+const CACHE_CAP: usize = 20_000;
+#[cfg(test)]
+const CACHE_CAP: usize = 32;
 
 #[cfg(windows)]
 #[derive(Debug, Serialize, Deserialize)]
@@ -367,9 +375,107 @@ struct GlobalOverlay(Entity<OverlayStore>);
 
 impl Global for GlobalOverlay {}
 
+/// One cached answer: the shared picture, or none when the file has no overlay.
+struct Slot {
+    image: Option<Arc<RenderImage>>,
+    /// Last insert or read, for dropping the least recently used when the cache is full.
+    used: Cell<u64>,
+}
+
+/// Overlay answers by path, with identical pictures stored once.
+struct OverlayCache {
+    entries: HashMap<Key, Slot>,
+    /// Pictures by the hash of their pixels. Weak: the entries hold the `Arc`s.
+    pictures: HashMap<u64, Weak<RenderImage>>,
+    tick: Cell<u64>,
+}
+
+impl OverlayCache {
+    fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+            pictures: HashMap::new(),
+            tick: Cell::new(0),
+        }
+    }
+
+    fn contains_key(&self, key: &Key) -> bool {
+        self.entries.contains_key(key)
+    }
+
+    fn bump(&self) -> u64 {
+        let next = self.tick.get().wrapping_add(1);
+        self.tick.set(next);
+        next
+    }
+
+    /// The overlay of `path` at `px`, if the cache has an answer. `None` both while it is still
+    /// unknown and when the file has none.
+    fn get(&self, path: &Path, px: u32) -> Option<Arc<RenderImage>> {
+        let slot = self.entries.get(&Key {
+            path: path.to_path_buf(),
+            px,
+        })?;
+        slot.used.set(self.bump());
+        slot.image.clone()
+    }
+
+    fn insert(&mut self, key: Key, thumb: Option<Thumbnail>) {
+        let image = thumb.and_then(|thumb| self.intern(thumb));
+        self.entries.insert(
+            key,
+            Slot {
+                image,
+                used: Cell::new(self.bump()),
+            },
+        );
+        self.evict();
+        self.pictures.retain(|_, picture| picture.strong_count() > 0);
+    }
+
+    /// The same pixels share one `RenderImage`, so one GPU texture serves every file with that
+    /// overlay at that size.
+    fn intern(&mut self, thumb: Thumbnail) -> Option<Arc<RenderImage>> {
+        let hash = picture_hash(&thumb);
+        if let Some(picture) = self.pictures.get(&hash).and_then(Weak::upgrade) {
+            return Some(picture);
+        }
+        let picture = to_render_image(thumb)?;
+        self.pictures.insert(hash, Arc::downgrade(&picture));
+        Some(picture)
+    }
+
+    fn forget_under(&mut self, dir: &Path) {
+        self.entries.retain(|key, _| !under(&key.path, dir));
+        self.pictures.retain(|_, picture| picture.strong_count() > 0);
+    }
+
+    fn evict(&mut self) {
+        while self.entries.len() > CACHE_CAP {
+            let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, slot)| slot.used.get())
+                .map(|(key, _)| key.clone())
+            else {
+                break;
+            };
+            self.entries.remove(&oldest);
+        }
+    }
+}
+
+fn picture_hash(thumb: &Thumbnail) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    thumb.width.hash(&mut hasher);
+    thumb.height.hash(&mut hasher);
+    thumb.rgba.hash(&mut hasher);
+    hasher.finish()
+}
+
 /// Cached overlays, filled on their own thread. Views read [`Self::get`] and never wait.
 pub(crate) struct OverlayStore {
-    cache: HashMap<Key, Option<Arc<RenderImage>>>,
+    cache: OverlayCache,
     /// What each view wants this frame.
     wanted: HashMap<gpui::EntityId, Vec<Key>>,
     /// Generation of the cache: bumped when a folder's overlays are forgotten, so a late answer
@@ -414,7 +520,7 @@ impl OverlayStore {
             }
         });
         Self {
-            cache: HashMap::new(),
+            cache: OverlayCache::new(),
             wanted: HashMap::new(),
             generation: 0,
             generation_flag: generation,
@@ -436,7 +542,7 @@ impl OverlayStore {
                 }
                 // The host couldn't start: leave it uncached and ask again after the cooldown.
                 if let Ok(thumb) = thumb {
-                    self.cache.insert(key, thumb.and_then(to_render_image));
+                    self.cache.insert(key, thumb);
                 } else {
                     self.retry_later(cx);
                 }
@@ -469,20 +575,14 @@ impl OverlayStore {
     /// The overlay of `path` at `px`, if the cache has an answer. `None` both while it is still
     /// unknown and when the file has none: the view draws the icon without one either way.
     pub(crate) fn get(&self, path: &Path, px: u32) -> Option<Arc<RenderImage>> {
-        self.cache
-            .get(&Key {
-                path: path.to_path_buf(),
-                px,
-            })
-            .cloned()
-            .flatten()
+        self.cache.get(path, px)
     }
 
     /// Forgets overlays of items in `dir` (and below it). The next frame asks again for the ones
     /// still on screen. No disk is read here. In-flight answers from before the change are
     /// dropped even when the cache was still empty.
     pub(crate) fn forget_dir(&mut self, dir: &Path, cx: &mut Context<Self>) {
-        self.cache.retain(|key, _| !under(&key.path, dir));
+        self.cache.forget_under(dir);
         self.generation = self.generation.wrapping_add(1);
         *self.generation_flag.lock() = self.generation;
         self.send_wanted();
@@ -588,13 +688,74 @@ fn under(path: &Path, dir: &Path) -> bool {
 }
 
 /// Paths the overlay store may ask for: on this computer's disks, not in an archive, not on a
-/// server or a phone, and not a network share.
+/// server or a phone, and not a network share or a mapped network drive.
 pub(crate) fn may_ask(path: &Path) -> bool {
     if arke_core::site::off_disk(path) {
         return false;
     }
+    // A mapped drive is `Z:\…`, so the UNC check below misses it. `is_network_path` reads the
+    // drive type Windows records and does not wait on the network.
+    if crate::platform::sys::is_network_path(path) {
+        return false;
+    }
     let text = path.as_os_str().to_string_lossy();
     !text.starts_with(r"\\") && !text.starts_with("//")
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    fn key(name: &str) -> Key {
+        Key {
+            path: PathBuf::from(format!(r"C:\overlays\{name}")),
+            px: 16,
+        }
+    }
+
+    fn badge(fill: u8) -> Thumbnail {
+        Thumbnail {
+            width: 2,
+            height: 2,
+            rgba: vec![fill; 16],
+        }
+    }
+
+    /// Two files with the same overlay picture share one `RenderImage`.
+    #[test]
+    fn identical_overlays_share_one_picture() {
+        let mut cache = OverlayCache::new();
+        cache.insert(key("a.txt"), Some(badge(180)));
+        cache.insert(key("b.txt"), Some(badge(180)));
+        let a = cache
+            .get(Path::new(r"C:\overlays\a.txt"), 16)
+            .expect("first overlay");
+        let b = cache
+            .get(Path::new(r"C:\overlays\b.txt"), 16)
+            .expect("second overlay");
+        assert!(Arc::ptr_eq(&a, &b));
+        cache.insert(key("c.txt"), Some(badge(90)));
+        let c = cache
+            .get(Path::new(r"C:\overlays\c.txt"), 16)
+            .expect("other overlay");
+        assert!(!Arc::ptr_eq(&a, &c));
+    }
+
+    /// Past the cap, the answer read longest ago is dropped; one just read stays.
+    #[test]
+    fn a_full_cache_drops_the_least_recently_read() {
+        let mut cache = OverlayCache::new();
+        for i in 0..CACHE_CAP {
+            cache.insert(key(&format!("{i}.txt")), None);
+        }
+        assert!(cache.get(Path::new(r"C:\overlays\0.txt"), 16).is_none());
+        assert!(cache.contains_key(&key("0.txt")));
+        cache.insert(key("new.txt"), None);
+        assert!(cache.contains_key(&key("0.txt")), "just read, kept");
+        assert!(!cache.contains_key(&key("1.txt")), "oldest unread, dropped");
+        assert!(cache.contains_key(&key("new.txt")));
+        assert_eq!(cache.entries.len(), CACHE_CAP);
+    }
 }
 
 #[cfg(all(test, windows))]
