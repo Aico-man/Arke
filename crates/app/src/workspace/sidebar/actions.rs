@@ -29,6 +29,16 @@ impl Workspace {
             SidebarEvent::OpenMiddle { path, modifiers } => {
                 self.open_middle_clicked(path.clone(), *modifiers, window, cx);
             }
+            SidebarEvent::OpenHome { modifiers } => {
+                if modifiers.control {
+                    self.open_this_pc_in_background(modifiers.shift, window, cx);
+                } else {
+                    self.open_this_pc(window, cx);
+                }
+            }
+            SidebarEvent::OpenHomeMiddle { modifiers } => {
+                self.open_this_pc_in_background(modifiers.control, window, cx);
+            }
             SidebarEvent::ToggleFolder { path, favorite } => {
                 self.toggle_expand(path.clone(), *favorite, cx);
             }

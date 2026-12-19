@@ -59,6 +59,7 @@ mod tree;
 pub(super) use favorites::home_favorites;
 pub(super) use layout::{SectionRuns, TABS_GIVE_WAY, scrolling};
 pub(super) use menu::{MenuFor, SidebarMenu, file_menu};
+pub(in crate::workspace) use sections::chevron_gap;
 pub(super) use sections::{section_hidden, section_menu};
 pub(super) use submenu::{OpenPlaceMenu, SubMenu};
 pub(super) use tabs::tab_layout_button;
@@ -255,7 +256,6 @@ fn row(label: std::borrow::Cow<'_, str>, action: SidebarAction) -> SidebarRow {
 #[derive(Clone, Copy)]
 struct TileLook {
     size: gpui::Size<Pixels>,
-    large: bool,
     /// It is the current location (its icon in the accent color).
     here: bool,
 }
@@ -282,6 +282,8 @@ pub(crate) struct DraggedPin {
 pub(super) struct SidebarProps {
     /// Home is showing: a place being renamed is renamed there, not in the sidebar.
     pub(super) home_open: bool,
+    /// That Home page was opened from This PC's heading, so that heading is the selected row.
+    pub(super) home_from_this_pc: bool,
     /// The Recycle Bin is showing in the active tab: its row is marked like the current folder.
     pub(super) recycle_open: bool,
     /// Settings is showing in the active tab: its button is marked, and clicking it closes it.
@@ -816,6 +818,10 @@ pub(super) enum SidebarEvent {
         path: PathBuf,
         modifiers: gpui::Modifiers,
     },
+    /// This PC's heading was clicked: Home opens here, or with Ctrl in a new tab.
+    OpenHome { modifiers: gpui::Modifiers },
+    /// This PC's heading was middle clicked: Home opens in a new tab behind.
+    OpenHomeMiddle { modifiers: gpui::Modifiers },
     /// The folder `path` of the tree under the favorites (`favorite`) or This PC is to expand
     /// or collapse.
     ToggleFolder { path: PathBuf, favorite: bool },
@@ -1097,6 +1103,7 @@ impl Workspace {
         };
         SidebarProps {
             home_open: self.home_open(),
+            home_from_this_pc: self.home_from_this_pc(),
             recycle_open: self.recycle_open(),
             settings_open: self.settings_open(),
             whats_new_open: self.whats_new_open(),

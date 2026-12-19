@@ -438,10 +438,10 @@ fn the_tab_menu_adds_and_removes_a_favorite(cx: &mut TestAppContext) {
     assert!(labels.contains(&remove), "{labels:?}");
 }
 
-/// The thin band at a tile's left edge: where a folder dragged there goes in before it.
-fn left_edge(cx: &mut VisualTestContext, tile: &'static str) -> Point<gpui::Pixels> {
+/// The thin band at a tile's top edge: where a folder dragged there goes in before it.
+fn top_edge(cx: &mut VisualTestContext, tile: &'static str) -> Point<gpui::Pixels> {
     let b = cx.debug_bounds(tile).expect("the tile should be drawn");
-    point(b.left() + px(2.), b.center().y)
+    point(b.center().x, b.top() + px(2.))
 }
 
 /// A folder dragged from the list onto the edge of a tile is added to the favorites there, with
@@ -469,12 +469,12 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
         "no slot without a drag"
     );
 
-    // "one" onto the left edge of b: a mark, and it goes before b. One sign at a time: the
+    // "one" onto the top edge of b: a mark, and it goes before b. One sign at a time: the
     // "Add to favorites" slot steps aside (the dragged chip says what the drop does).
     start_row_drag(cx, &view, 0);
-    let edge = left_edge(cx, "tile-slot-1");
+    let edge = top_edge(cx, "tile-slot-1");
     move_to(cx, edge);
-    move_to(cx, edge + point(px(1.), px(0.)));
+    move_to(cx, edge + point(px(0.), px(1.)));
     assert!(
         cx.debug_bounds("pin-insertion-mark").is_some(),
         "the mark shows where"
@@ -483,7 +483,7 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
         cx.debug_bounds("tile-add-favorite").is_none(),
         "no second sign"
     );
-    release_at(cx, edge + point(px(1.), px(0.)), Modifiers::none());
+    release_at(cx, edge + point(px(0.), px(1.)), Modifiers::none());
     assert_eq!(
         favorites(cx),
         Some(vec![p(r"C:\a"), p(r"C:\f\one"), p(r"C:\b"), p(r"C:\c")])
@@ -507,23 +507,23 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     );
     assert_eq!(favorites(cx).map(|f| f.len()), Some(4));
 
-    // A file gets no mark and no slot; dropped beside the tiles it does nothing.
+    // A file gets no mark and no slot; dropped in the gap between tiles it does nothing.
     start_row_drag(cx, &view, 2);
-    let edge = left_edge(cx, "tile-slot-1");
+    let edge = top_edge(cx, "tile-slot-1");
     move_to(cx, edge);
     assert!(
         cx.debug_bounds("pin-insertion-mark").is_none(),
         "files are not added"
     );
     assert!(cx.debug_bounds("tile-add-favorite").is_none());
-    let grid = cx.debug_bounds("pin-tiles").unwrap();
-    let last = cx.debug_bounds("tile-slot-3").unwrap();
-    let beside = point(grid.right() - px(4.), last.center().y);
-    release_at(cx, beside, Modifiers::none());
+    let above = cx.debug_bounds("tile-slot-0").unwrap();
+    let below = cx.debug_bounds("tile-slot-1").unwrap();
+    let gap = point(above.center().x, (above.bottom() + below.top()) / 2.);
+    release_at(cx, gap, Modifiers::none());
     assert_eq!(shell.ops().len(), 1, "the file stayed");
     assert_eq!(favorites(cx).map(|f| f.len()), Some(4));
 
-    // A tab (on C:\t) onto the right half of the first tile: after it.
+    // A tab (on C:\t) onto the bottom half of the first tile: after it.
     let at = ws.update(cx, |ws, _| ws.tab_views().count());
     ws.update_in(cx, |ws, window, cx| {
         ws.open_tab(p(r"C:\t"), at, false, window, cx);
@@ -531,10 +531,10 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     cx.run_until_parked();
     start_tab_drag(cx, "tab-1");
     let tile = cx.debug_bounds("tile-slot-0").unwrap();
-    let right = point(tile.right() - px(6.), tile.center().y);
-    move_to(cx, right);
+    let bottom = point(tile.center().x, tile.bottom() - px(6.));
+    move_to(cx, bottom);
     assert!(cx.debug_bounds("pin-insertion-mark").is_some());
-    release_at(cx, right, Modifiers::none());
+    release_at(cx, bottom, Modifiers::none());
     assert_eq!(
         favorites(cx),
         Some(vec![
@@ -719,10 +719,10 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
     });
 
     // Let go on the edge without waiting for the hover check.
-    let edge = left_edge(cx, "tile-slot-1");
+    let edge = top_edge(cx, "tile-slot-1");
     explorer_drag(cx, &[r"C:\f\x.txt"], edge);
     cx.simulate_event(FileDropEvent::Submit {
-        position: edge + point(px(1.), px(0.)),
+        position: edge + point(px(0.), px(1.)),
     });
     wait_shell_in(cx, "move", || !shell.ops().is_empty());
     assert_eq!(
@@ -739,7 +739,7 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
     );
 
     // The same once checked: no mark, and the whole tile takes them.
-    let edge = left_edge(cx, "tile-slot-2");
+    let edge = top_edge(cx, "tile-slot-2");
     explorer_drag(cx, &[r"C:\f\y.txt"], edge);
     wait_for_no_mark(cx);
     assert!(
@@ -747,7 +747,7 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
         "nothing to add, no slot"
     );
     cx.simulate_event(FileDropEvent::Submit {
-        position: edge + point(px(1.), px(0.)),
+        position: edge + point(px(0.), px(1.)),
     });
     wait_shell_in(cx, "second move", || shell.ops().len() > 1);
     assert_eq!(
@@ -824,7 +824,7 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
     };
 
     // A folder: given time to be checked, the mark still shows.
-    let edge = left_edge(cx, "tile-slot-1");
+    let edge = top_edge(cx, "tile-slot-1");
     explorer_drag(cx, &[r"C:\f\one"], edge);
     let deadline = Instant::now() + Duration::from_secs(20);
     while cx.debug_bounds("pin-insertion-mark").is_none() {
@@ -833,7 +833,7 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
         explorer_move(cx, edge);
     }
     cx.simulate_event(FileDropEvent::Submit {
-        position: edge + point(px(1.), px(0.)),
+        position: edge + point(px(0.), px(1.)),
     });
     added(cx, 3);
     assert_eq!(
@@ -844,7 +844,7 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
     assert!(shell.ops().is_empty(), "nothing moved into a folder");
 
     // A folder and a file: no mark, and they go into the tile's folder.
-    let edge = left_edge(cx, "tile-slot-1");
+    let edge = top_edge(cx, "tile-slot-1");
     explorer_drag(cx, &[r"C:\f\two", r"C:\f\x.txt"], edge);
     for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(10));
@@ -852,7 +852,7 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
     }
     assert!(cx.debug_bounds("pin-insertion-mark").is_none());
     cx.simulate_event(FileDropEvent::Submit {
-        position: edge + point(px(1.), px(0.)),
+        position: edge + point(px(0.), px(1.)),
     });
     wait_shell_in(cx, "move", || !shell.ops().is_empty());
     assert_eq!(

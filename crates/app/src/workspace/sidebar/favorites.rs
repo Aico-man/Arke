@@ -250,7 +250,7 @@ impl Sidebar {
         if !folded {
             let custom = self.favorite_icons(
                 favorites.iter().map(|(path, ..)| path.as_path()),
-                tile_icon_size(layout.large()),
+                tile_icon_size(),
                 cx,
             );
             for (ix, ((path, label, icon), custom)) in favorites.into_iter().zip(custom).enumerate()
@@ -498,6 +498,7 @@ impl Sidebar {
     /// behind). Its menu has its own commands, then the section's: hide it, move it among the
     /// sections (#1026).
     fn render_recycle_row(&self, indent: bool, cx: &mut Context<Self>) -> AnyElement {
+        let _ = indent; // Chevron room is the same under the favorites' list and on its own.
         let open = self.props.recycle_open;
         let mut menu = vec![
             (
@@ -536,9 +537,9 @@ impl Sidebar {
             .flex_none()
             .items_center()
             .gap(theme::s_4())
-            // Standing alone, its icon is where Home's and the headings' are (the row's 8 px);
-            // under the favorites' list it makes room for the tree's chevron instead (#1028).
-            .pl(if indent { theme::s_4() } else { theme::s_8() })
+            // Same room as a heading's chevron, so the icon stays on that line. Under the
+            // favorites' list the folders already keep that room (#1028).
+            .pl(theme::s_4())
             .pr(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
@@ -546,8 +547,7 @@ impl Sidebar {
             .relative()
             .when(open, |d| d.bg(theme::selection()))
             .when(!open, |d| d.hover(|s| s.bg(theme::wash())))
-            // Same width as a tree chevron, so the icon lines up with the folders above.
-            .when(indent, |d| d.child(div().size(theme::s_20()).flex_none()))
+            .child(super::sections::chevron_gap())
             .child(
                 svg()
                     .debug_selector(|| "recycle-icon".to_owned())
@@ -679,8 +679,8 @@ fn named(
 
 impl Workspace {
     /// The favorite that shows the folder `path` as `role`, item `ix` of the tiles (`tile`) or of
-    /// the list, as a place that takes file drags: into its folder, or, at its thin edges, the
-    /// dragged folders join the favorites beside it.
+    /// the list, as a place that takes file drags: into its folder, or, at its thin top and bottom
+    /// edges, the dragged folders join the favorites above or below it.
     pub(super) fn favorite_drop_place(
         (path, role): (&Path, Role),
         tile: bool,
@@ -688,7 +688,7 @@ impl Workspace {
         ws: gpui::WeakEntity<Self>,
     ) -> DropPlace {
         let (list, edges, area) = if tile {
-            (pindrop::TILES, Edges::LeftRight, PinArea::Tiles)
+            (pindrop::TILES, Edges::TopBottom, PinArea::Tiles)
         } else {
             (pindrop::LIST, Edges::TopBottom, PinArea::List)
         };

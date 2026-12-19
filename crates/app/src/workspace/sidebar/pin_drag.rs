@@ -10,7 +10,7 @@ use gpui::{
     MouseButton, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window, canvas, div, prelude::*, px,
 };
 
-use super::tiles::{TILE_LIFT, tile_height};
+use super::tiles::TILE_LIFT;
 use super::{DraggedPin, Sidebar, TileLook};
 use crate::assets::Icon;
 use crate::settings::{PinSlot, SettingsStore};
@@ -77,13 +77,9 @@ impl Render for PinPreview {
         let pin = &self.pin;
         // The favorite is a tile while over the tiles, a row elsewhere: its copy takes that shape
         // (#278 follow-up). A list entry over the tiles takes a tile cell's size.
-        let look = pin.look.or_else(|| {
-            cell.map(|size| TileLook {
-                size,
-                large: size.height >= tile_height(true) - px(1.),
-                here: false,
-            })
-        });
+        let look = pin
+            .look
+            .or_else(|| cell.map(|size| TileLook { size, here: false }));
         let lift = TILE_LIFT;
         // The row: as tall as a list row, as wide as its icon and name; taken as a tile, placed
         // with the pointer on its icon.
@@ -128,13 +124,7 @@ impl Render for PinPreview {
         let animate = morph > 0 && crate::motion::enabled() && tile.is_some();
         let (tx, ty, tw, th) =
             tile.map_or((row_x, row_y, row_w, row_h), |(_, x, y, w, h)| (x, y, w, h));
-        let large = tile.is_some_and(|(look, ..)| look.large);
         let here = tile.is_some_and(|(look, ..)| look.here);
-        let (gap, icon) = if large {
-            (theme::s_4(), theme::s_20())
-        } else {
-            (theme::s_2(), theme::scaled_px(18.))
-        };
         let icon_color = if here {
             theme::signal()
         } else {
@@ -151,25 +141,19 @@ impl Render for PinPreview {
             .left_0()
             .size_full()
             .flex()
-            .flex_col()
             .items_center()
-            .justify_center()
-            .gap(gap * lift)
-            .text_size(theme::fs_12() * lift)
+            .gap(theme::s_8() * lift)
+            .pl((theme::s_4() + theme::s_20() + theme::s_4()) * lift)
+            .pr(theme::s_8() * lift)
+            .text_size(theme::fs_14() * lift)
             .debug_selector(|| "tile-lifted".to_owned())
             .child(crate::assets::place_visual(
                 &pin.path,
                 pin.icon,
-                icon * lift,
+                theme::icon() * lift,
                 icon_color,
             ))
-            .child(
-                div()
-                    .max_w_full()
-                    .px(theme::s_4() * lift)
-                    .truncate()
-                    .child(pin.label.clone()),
-            );
+            .child(div().flex_1().min_w_0().truncate().child(pin.label.clone()));
         let row_face = div()
             .absolute()
             .top_0()

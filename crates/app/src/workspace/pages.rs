@@ -258,7 +258,8 @@ impl Workspace {
         self.clear_pages_here();
         match page {
             arke_core::NavPage::Home => {
-                self.show_home(false, window, cx);
+                // Back returns to the page as Home's, which is the row history names.
+                self.show_home(false, false, window, cx);
                 self.focus_active(window, cx);
             }
             arke_core::NavPage::RecycleBin => {
@@ -496,9 +497,32 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_page_behind(kind, activate, false, window, cx);
+    }
+
+    /// This PC's heading opens Home in a new tab. The page remembers that heading as its source.
+    pub(super) fn open_this_pc_in_background(
+        &mut self,
+        activate: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_page_behind(PageKind::Home, activate, true, window, cx);
+    }
+
+    fn open_page_behind(
+        &mut self,
+        kind: PageKind,
+        activate: bool,
+        from_this_pc: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if activate {
             match kind {
-                PageKind::Home => self.open_home_fresh(true, true, window, cx),
+                PageKind::Home => {
+                    self.open_home_fresh_from(true, true, from_this_pc, window, cx);
+                }
                 PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
                 PageKind::Recycle => self.open_recycle(true, window, cx),
                 PageKind::WhatsNew | PageKind::Welcome => {}
@@ -518,7 +542,9 @@ impl Workspace {
             return;
         };
         match kind {
-            PageKind::Home => self.open_home_fresh(true, true, window, cx),
+            PageKind::Home => {
+                self.open_home_fresh_from(true, true, from_this_pc, window, cx);
+            }
             PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
             PageKind::Recycle => self.open_recycle(true, window, cx),
             PageKind::WhatsNew | PageKind::Welcome => return,

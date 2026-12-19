@@ -1,9 +1,9 @@
 //! GPUI tests for the sidebar's sections (`workspace/sidebar.rs`): Favorites, This PC and Network
-//! each collapse to their heading and expand again with a click (remembered in the
-//! settings), Favorites' heading comes before its tiles (#648), a drop on a collapsed heading still
-//! lands, and a shadow under the Home row shows
-//! while the places are scrolled. Home, Favorites and This PC hide and come back from the
-//! sidebar's menus, and the vertical tabs get a scrollbar once they don't fit (#323).
+//! each collapse from their chevron and expand again (remembered in the settings), This PC's
+//! body opens Home, Favorites' heading comes before its tiles (#648), a drop on a collapsed
+//! heading still lands, and a shadow under the Home row shows while the places are scrolled.
+//! Home, Favorites and This PC hide and come back from the sidebar's menus, and the vertical
+//! tabs get a scrollbar once they don't fit (#323).
 
 use gpui::{Bounds, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, point, px};
 
@@ -235,7 +235,7 @@ fn sections_collapse_independently(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     change(cx, |st| st.pinned = vec![p("c")]);
     refresh(cx);
-    let at = bounds(cx, "this-pc-header").center();
+    let at = bounds(cx, "this-pc-header-chev").center();
     click(cx, at);
     let at = bounds(cx, "network-header").center();
     click(cx, at);
@@ -244,7 +244,7 @@ fn sections_collapse_independently(cx: &mut TestAppContext) {
         vec![SidebarSection::ThisPc, SidebarSection::Network]
     );
     assert!(drawn(cx, "pin-row-0"), "Favorites is still open");
-    let at = bounds(cx, "this-pc-header").center();
+    let at = bounds(cx, "this-pc-header-chev").center();
     click(cx, at);
     assert_eq!(
         current(cx).collapsed_sections,
@@ -288,7 +288,7 @@ fn a_click_during_the_drop_in_still_lands(cx: &mut TestAppContext) {
     let drive = "sidebar Local Disk (C:)";
     assert!(!drawn(cx, drive), "This PC starts collapsed");
 
-    let at = bounds(cx, "this-pc-header").center();
+    let at = bounds(cx, "this-pc-header-chev").center();
     click(cx, at);
     assert!(!collapsed(cx, SidebarSection::ThisPc));
     // Drawn mid-transition (the cue's clock is real time, so it is set going again here).
@@ -813,7 +813,7 @@ fn the_recycle_bin_comes_back_from_the_sidebars_menu(cx: &mut TestAppContext) {
 }
 
 /// The Recycle Bin and the Shelf, as sections of their own, have their icon where the headings'
-/// are; under the favorites' list they line up with the folders' (#1028).
+/// are; under the favorites' list they stay on that line, which is also the folders' (#1028).
 #[gpui::test]
 fn the_recycle_bin_and_the_shelf_line_up_with_the_other_rows(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
@@ -824,19 +824,21 @@ fn the_recycle_bin_and_the_shelf_line_up_with_the_other_rows(cx: &mut TestAppCon
         let heading = bounds(cx, "this-pc-header-icon").left();
         assert_eq!(bounds(cx, "recycle-icon").left(), heading, "{density:?}");
         assert_eq!(bounds(cx, "shelf-icon").left(), heading, "{density:?}");
+        assert!(
+            bounds(cx, "this-pc-header-chev").left() < heading,
+            "{density:?}: the chevron is left of the icon"
+        );
     }
     let heading = bounds(cx, "this-pc-header-icon").left();
 
-    // Under a list of favorites they keep the room of a tree's chevron, as before.
+    // Under a list of favorites the folders keep the chevron's room, and so do these rows.
     change(cx, |st| {
         st.set_hidden(SidebarSection::Favorites, false);
         st.pinned = vec![std::path::PathBuf::from(r"C:\")];
     });
     refresh(cx);
-    assert!(
-        bounds(cx, "recycle-icon").left() > heading,
-        "under the list"
-    );
+    assert_eq!(bounds(cx, "recycle-icon").left(), heading, "under the list");
+    assert_eq!(bounds(cx, "shelf-icon").left(), heading, "under the list");
 }
 
 /// Network hides from its heading's menu and comes back from the sidebar's empty space (#387).
@@ -995,6 +997,13 @@ fn section_headings_have_an_icon_and_follow_the_density(cx: &mut TestAppContext)
                 icon.left() >= heading.left() && icon.right() < heading.center().x,
                 "{density:?}: {id}'s icon comes first"
             );
+            if id != "tabs-header" {
+                let chev = bounds(cx, &format!("{id}-chev"));
+                assert!(
+                    chev.right() <= icon.left(),
+                    "{density:?}: {id}'s chevron is left of its icon"
+                );
+            }
         }
         for id in &headings[..3] {
             let rule = bounds(cx, &format!("{id}-rule"));
@@ -1096,4 +1105,62 @@ fn home_and_settings_line_up_with_the_headings_and_tabs(cx: &mut TestAppContext)
             "{id} starts on the headings' line"
         );
     }
+}
+
+/// The chevron collapses This PC and leaves the page alone; the heading's body opens Home and
+/// leaves the section expanded. Favorites and Network have nowhere to open, so their body still
+/// collapses them.
+#[gpui::test]
+fn this_pc_chevron_collapses_and_its_body_opens_home(cx: &mut TestAppContext) {
+    let (_ws, cx) = window(cx);
+    change(cx, |st| {
+        st.pinned = vec![p("c")];
+        st.net_places = vec![PathBuf::from(r"\\nas\docs")];
+    });
+    refresh(cx);
+    assert!(!collapsed(cx, SidebarSection::ThisPc));
+    assert_eq!(shown_page(cx), None, "starts in the folder");
+
+    let chev = bounds(cx, "this-pc-header-chev").center();
+    click(cx, chev);
+    assert!(
+        collapsed(cx, SidebarSection::ThisPc),
+        "the chevron collapses"
+    );
+    assert_eq!(shown_page(cx), None, "and does not open Home");
+
+    let chev = bounds(cx, "this-pc-header-chev").center();
+    click(cx, chev);
+    assert!(!collapsed(cx, SidebarSection::ThisPc));
+
+    let body = bounds(cx, "this-pc-header").center();
+    click(cx, body);
+    assert_eq!(
+        shown_page(cx),
+        Some(t!("home.title").into_owned()),
+        "the body opens Home"
+    );
+    assert!(
+        !collapsed(cx, SidebarSection::ThisPc),
+        "and leaves This PC expanded"
+    );
+    assert!(drawn(cx, "this-pc-selected"), "This PC is the selected row");
+    assert!(!drawn(cx, "home-selected"), "Home's row is not");
+
+    let home = bounds(cx, "open-home").center();
+    click(cx, home);
+    assert_eq!(
+        shown_page(cx),
+        Some(t!("home.title").into_owned()),
+        "the same page stays open"
+    );
+    assert!(drawn(cx, "home-selected"), "Home's row is selected");
+    assert!(!drawn(cx, "this-pc-selected"), "This PC's row is not");
+
+    let favorites = bounds(cx, "pin-list-label").center();
+    click(cx, favorites);
+    assert!(collapsed(cx, SidebarSection::Favorites));
+    let network = bounds(cx, "network-header").center();
+    click(cx, network);
+    assert!(collapsed(cx, SidebarSection::Network));
 }

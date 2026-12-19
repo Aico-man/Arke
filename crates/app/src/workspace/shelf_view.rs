@@ -179,8 +179,8 @@ impl Sidebar {
             .map(Path::to_path_buf)
     }
 
-    /// The Shelf row and, when open, its items and actions. `indent`: it stands under the
-    /// favorites' list, so its icon lines up with theirs, after the tree's chevron box (#1028).
+    /// The Shelf row and, when open, its items and actions. `indent` is kept for the caller:
+    /// the chevron is always on the left, so the icon stays on the headings' line either way.
     #[expect(
         clippy::too_many_lines,
         reason = "The row is one element chain (look, drop target, drag source, menu); split up it reads worse"
@@ -216,11 +216,7 @@ impl Sidebar {
                 .into_any_element(),
             None => glyph.with_transformation(turn(1.)).into_any_element(),
         };
-        let (lead, trail) = if indent {
-            (Some(glyph), None)
-        } else {
-            (None, Some(glyph))
-        };
+        let _ = indent; // Chevron room is the same under the favorites' list and on its own.
         let mut header = div()
             .id("shelf-row")
             .debug_selector(|| "shelf-row".to_owned())
@@ -240,23 +236,34 @@ impl Sidebar {
             .items_center()
             .group("shelf-row")
             .gap(theme::s_4())
-            // A section of its own has its icon where the other top-level rows have theirs
-            // (Home, the headings: the row's 8 px); under the favorites it keeps the tree's
-            // chevron box before the icon, so the icon lines up with the favorites' (#1028).
-            .pl(if indent { theme::s_4() } else { theme::s_8() })
+            // The chevron is on the left, as on a heading and a tree row. Under the favorites
+            // the folders keep the same room, so the icon stays on their line (#1028).
+            .pl(theme::s_4())
             .pr(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
             .hover(|s| s.bg(theme::wash()))
-            .children(lead.map(|glyph| {
+            .child(
                 div()
+                    .id("shelf-chev")
+                    .debug_selector(|| "shelf-chev".to_owned())
                     .size(theme::s_20())
                     .flex()
                     .flex_none()
                     .items_center()
                     .justify_center()
+                    .rounded(theme::r_4())
+                    .hover(|s| s.bg(theme::wash_strong()))
                     .child(glyph)
-            }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        self.on_window(|_, _, _, cx| cx.stop_propagation()),
+                    )
+                    .on_click(self.on_window(|this, _: &ClickEvent, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_shelf(cx);
+                    })),
+            )
             .child(
                 svg()
                     .debug_selector(|| "shelf-icon".to_owned())
@@ -271,27 +278,12 @@ impl Sidebar {
                     .min_w_0()
                     .flex()
                     .items_center()
-                    .pl(theme::s_4())
                     .child(
                         div()
                             .min_w_0()
                             .truncate()
                             .child(t!("shelf.title").into_owned()),
-                    )
-                    // The chevron follows the name, as on a heading: seen on hover, and always
-                    // while the shelf is closed.
-                    .children(trail.map(|glyph| {
-                        div()
-                            .h(theme::h_row_side())
-                            .ml(theme::s_4())
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .when(open, |d| {
-                                d.invisible().group_hover("shelf-row", gpui::Styled::visible)
-                            })
-                            .child(glyph)
-                    })),
+                    ),
             )
             .when(!held.is_empty(), |d| {
                 d.child(

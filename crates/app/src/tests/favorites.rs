@@ -473,7 +473,7 @@ fn a_dragged_tile_leaves_a_gap_and_settles_into_it(cx: &mut TestAppContext) {
         .collect();
     assert!(
         cells[3].top() > cells[0].bottom(),
-        "three a row: d is on the next"
+        "one a row: d is below a"
     );
     let lift = Workspace::tile_lift_for_test();
 
@@ -543,7 +543,7 @@ fn a_tile_being_renamed_has_no_tooltip(cx: &mut TestAppContext) {
     refresh(cx);
     let tile = bounds(cx, "tile-slot-0");
     // Over the icon, clear of the name and its box.
-    let at = point(tile.center().x, tile.top() + px(6.));
+    let at = point(tile.left() + px(32.), tile.center().y);
     hover_for_tooltip(cx, at);
     assert!(drawn(cx, "tooltip-card"), "the path, on hover");
     cx.simulate_mouse_move(point(px(900.), px(600.)), None, Modifiers::none());
@@ -959,8 +959,11 @@ fn list_rows_slide_to_make_room(cx: &mut TestAppContext) {
     cx.simulate_mouse_move(tile.center(), Some(MouseButton::Left), Modifiers::none());
     refresh(cx);
     assert_eq!(current(cx).pinned, vec![p("c"), p("d")]);
+    // The list loses a row and the tiles, one a row, gain one: the Recycle Bin moves by the
+    // difference.
+    let tile_pitch = f32::from(tile.size.height + crate::theme::s_4());
     assert!(
-        close(from(&ws, cx, None), pitch),
+        close(from(&ws, cx, None), pitch - tile_pitch),
         "the Recycle Bin closes up"
     );
     cx.simulate_mouse_up(tile.center(), MouseButton::Left, Modifiers::none());
@@ -1207,7 +1210,7 @@ fn a_pin_drag_let_go_elsewhere_in_the_sidebar_leaves_nothing_behind(cx: &mut Tes
         Modifiers::none(),
     );
     refresh(cx);
-    assert!(drawn(cx, "tile-add-favorite"));
+    assert!(invited(cx), "a new drag is invited again");
     cx.simulate_mouse_up(row.center(), MouseButton::Left, Modifiers::none());
     cx.run_until_parked();
 }

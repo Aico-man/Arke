@@ -364,8 +364,7 @@ impl Workspace {
         }
         let slot = if e.drag(cx).adds(self, cx) {
             let (start, len, at) = match area {
-                PinArea::Tiles => (b.left(), b.size.width, pos.x),
-                PinArea::List => (b.top(), b.size.height, pos.y),
+                PinArea::Tiles | PinArea::List => (b.top(), b.size.height, pos.y),
             };
             zone(start.into(), len.into(), at.into(), ix)
         } else {

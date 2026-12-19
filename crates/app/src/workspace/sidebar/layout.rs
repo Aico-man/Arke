@@ -13,7 +13,7 @@ use gpui::{
 use rust_i18n::t;
 
 use super::Sidebar;
-use super::sections::{section_id, section_label, section_rule};
+use super::sections::{chevron_gap, section_id, section_label, section_rule};
 use super::tabs::tab_layout_button;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -273,9 +273,8 @@ impl Sidebar {
             let rule = !items.is_empty() || below_tabs;
             let under_favorites =
                 matches!(last, Some(Item::Favorites | Item::RecycleBin | Item::Shelf));
-            // Their icon lines up with the favorites' rows (after a tree chevron's room) only
-            // under a list of them; as a section of their own, with Home's and the headings'
-            // (#1028).
+            // Their icon stays on the headings' line: every first-level row keeps a chevron's
+            // room, and under a list of favorites the folders keep that room too (#1028).
             let indented = under_favorites && favorites_listed;
             match section {
                 Item::Home => {
@@ -426,6 +425,7 @@ impl Sidebar {
             // Fixed, so the pin zone taking its place doesn't move the tabs; a row tall in every
             // density, like the other headings.
             .h(theme::h_row_side())
+            .pl(theme::s_4())
             .rounded(theme::r_8())
             .child(super::super::tabmove::area_recorder(
                 layout,
@@ -450,6 +450,8 @@ impl Sidebar {
                             .min_w_0()
                             .flex()
                             .items_center()
+                            // Same room as a heading's chevron, so the icon stays on that line.
+                            .child(chevron_gap())
                             .child(section_label(
                                 "tabs-header",
                                 Icon::TabsSide,

@@ -69,9 +69,8 @@ impl From<Option<Icon>> for TreeIcon {
     }
 }
 
-/// Free space shown on a drive row: the text on the right and the used share for the bar.
+/// Free space of a drive row: the used share for the bar. The amount is on the tooltip.
 pub(super) struct DriveSpace {
-    free: String,
     used: f32,
     /// Free and total bytes, for the row's tooltip.
     bytes: (u64, u64),
@@ -488,7 +487,7 @@ impl Sidebar {
         } else {
             self.place_rename_box(path)
         };
-        // A drive: what the number on the right is, as File Explorer's navigation pane tells.
+        // A drive: the tooltip still says how much is free, as File Explorer's navigation pane does.
         let space_tip = space.as_ref().map(|s| s.bytes);
         let indent = tree_indent() * depth as f32;
         // A name the row cuts off shows whole on hover (#1672); a drive's row has its space there,
@@ -1019,11 +1018,10 @@ impl Sidebar {
             PlaceKind::Phone => (Icon::Phone, None),
             PlaceKind::Cloud => (Icon::Cloud, None),
         };
-        // Drives get free space on the right and a thin usage bar under the label.
+        // Drives get a thin usage bar under the label. The free amount is on the tooltip.
         let space = space.filter(|&(_, total)| total > 0).map(|(free, total)| {
             let used = 1. - free as f32 / total as f32;
             DriveSpace {
-                free: arke_core::format::format_size(free),
                 used: used.clamp(0., 1.),
                 bytes: (free, total),
             }
@@ -1640,7 +1638,7 @@ impl Sidebar {
     }
 }
 
-/// Tree row label. Drives add their free space on the right and a usage bar under both, which
+/// Tree row label. Drives add a usage bar under the name, which
 /// starts at the label's left edge and fits inside the row (a drive's row is [`drive_row_extra`]
 /// taller than the others, so the bar has room above the next row; the bar of the last drive hung
 /// out of the places and was cut off when it didn't, #673).
@@ -1675,15 +1673,7 @@ fn tree_label(label: String, space: Option<DriveSpace>) -> impl IntoElement {
         .line_height(gpui::relative(theme::LH_TIGHT))
         .flex()
         .items_center()
-        .gap(theme::s_8())
         .child(crate::place_names::drive_name(label).flex_1())
-        .child(
-            div()
-                .flex_none()
-                .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
-                .child(space.free),
-        )
         .child(
             div()
                 .debug_selector(|| "drive usage bar".to_owned())

@@ -490,10 +490,9 @@ impl super::sidebar::Sidebar {
             .mr(theme::s_8())
             // Its bottom lines up with the paper's.
             .mb(theme::paper_gap())
-            .pl(theme::s_8())
+            .pl(theme::s_4())
             .flex()
             .items_center()
-            .gap(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
             .when(open, |d| {
@@ -504,17 +503,26 @@ impl super::sidebar::Sidebar {
                 d.text_color(theme::text_muted())
                     .hover(|s| s.bg(theme::wash()).text_color(theme::text()))
             })
+            // Same room as a heading's chevron, so the icon stays on that line.
+            .child(super::sidebar::chevron_gap())
             .child(
-                svg()
-                    .path(Icon::Settings.path())
-                    .size(theme::icon())
-                    .text_color(if open {
-                        theme::text()
-                    } else {
-                        theme::text_subtle()
-                    }),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .pl(theme::s_4())
+                    .child(
+                        svg()
+                            .path(Icon::Settings.path())
+                            .size(theme::icon())
+                            .text_color(if open {
+                                theme::text()
+                            } else {
+                                theme::text_subtle()
+                            }),
+                    )
+                    .child(t!("settings.title").into_owned()),
             )
-            .child(t!("settings.title").into_owned())
             // Update badge when a new version is available.
             .children(super::update_page::sidebar_badge(cx))
             .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {

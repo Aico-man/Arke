@@ -1,6 +1,6 @@
-//! The sidebar's sections: each one's heading, which collapses the section and hides it,
-//! the rows dropping in under a heading just expanded, and the menu of the sidebar's empty
-//! space that brings hidden sections back (#323).
+//! The sidebar's sections: each one's heading, which expands the section from the chevron
+//! on its left, the rows dropping in under a heading just expanded, and the menu of the
+//! sidebar's empty space that brings hidden sections back (#323).
 
 use std::rc::Rc;
 
@@ -41,10 +41,10 @@ impl Sidebar {
         items.extend(crate::motion::drop_in(rows, t));
     }
 
-    /// A section's heading. A click collapses the section to it or expands it again
-    /// (remembered), like File Explorer's groups. The chevron at its right shows on hover, and
-    /// always while collapsed so the section doesn't seem to be gone. `buttons` sit before the
-    /// chevron and keep their clicks to themselves. Callers add the drops the heading takes.
+    /// A section's heading. The chevron on the left expands or collapses it, like a folder in
+    /// the tree. This PC's body opens Home; the other headings have nowhere to go, so their
+    /// body still expands or collapses. `buttons` sit at the right and keep their clicks to
+    /// themselves. Callers add the drops the heading takes.
     pub(super) fn section_header(
         &self,
         section: SidebarSection,
@@ -53,30 +53,8 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let (id, title) = section_id(section);
-        let (cued, cue) = &self.section_cue;
-        let turning = (*cued == Some(section) && cue.live_at(std::time::Instant::now()))
-            .then(|| cue.serial());
-        let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if collapsed {
-                0.25 * (1. - t)
-            } else {
-                0.25 * t
-            }))
-        };
-        let glyph = svg()
-            .path(Icon::ChevronRight.path())
-            .size(theme::icon_sm())
-            .text_color(theme::text_subtle());
-        let glyph = match turning {
-            Some(serial) => glyph
-                .with_animation(
-                    gpui::ElementId::Name(format!("{id}-chev-{serial}").into()),
-                    crate::motion::fast(),
-                    move |s, t| s.with_transformation(turn(t)),
-                )
-                .into_any_element(),
-            None => glyph.with_transformation(turn(1.)).into_any_element(),
-        };
+        let opens_home = section == SidebarSection::ThisPc;
+        let selected = opens_home && self.props.home_open && self.props.home_from_this_pc;
         let header = div()
             .id(id)
             .debug_selector(move || id.to_owned())
@@ -88,32 +66,30 @@ impl Sidebar {
             // Where the layout editor finds the section (`layout/marks.rs`).
             .map(|d| crate::layout::marks::mark(d, Mark::Item(Item::of_section(section))))
             .relative()
+            .h(theme::h_row_side())
             .flex()
             .flex_none()
             .items_center()
+            .pl(theme::s_4())
+            .pr(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
-            // The chevron follows the title, so the heading's buttons keep the right edge and
-            // line up across sections whether or not the chevron shows.
+            .when(selected, |d| {
+                d.bg(theme::selection()).child(
+                    div()
+                        .debug_selector(|| "this-pc-selected".to_owned())
+                        .absolute()
+                        .size_0(),
+                )
+            })
+            .child(self.section_chevron(section, collapsed, cx))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .items_center()
-                    .child(section_label(id, section_icon(section), title))
-                    .child(
-                        div()
-                            .h(theme::h_row_side())
-                            .ml(-theme::s_4())
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .when(!collapsed, |d| {
-                                d.invisible().group_hover(id, gpui::Styled::visible)
-                            })
-                            .child(glyph),
-                    ),
+                    .child(section_label(id, section_icon(section), title)),
             )
             .when(!buttons.is_empty(), |d| {
                 d.child(
@@ -125,9 +101,31 @@ impl Sidebar {
                         .children(buttons),
                 )
             })
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.toggle_section(section, cx);
+            .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                if opens_home {
+                    // Like a tree row: the first click opens, a double-click also expands
+                    // or collapses.
+                    match e.click_count() {
+                        0 | 1 => cx.emit(SidebarEvent::OpenHome {
+                            modifiers: e.modifiers(),
+                        }),
+                        2 if !e.modifiers().control => this.toggle_section(section, cx),
+                        _ => {}
+                    }
+                } else {
+                    this.toggle_section(section, cx);
+                }
             }))
+            .when(opens_home, |d| {
+                d.on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(|_, e: &MouseDownEvent, _, cx| {
+                        cx.emit(SidebarEvent::OpenHomeMiddle {
+                            modifiers: e.modifiers,
+                        });
+                    }),
+                )
+            })
             // Hide it, move it among the sections, or bring back a hidden one (#323, #387,
             // #465), as a right click elsewhere on the sidebar does.
             .on_mouse_down(
@@ -161,10 +159,70 @@ impl Sidebar {
         });
         cx.notify();
     }
+
+    /// Expand chevron at the left of a heading: right when collapsed, down when expanded.
+    /// Its click stays on the chevron, so the heading's body can open Home.
+    fn section_chevron(
+        &self,
+        section: SidebarSection,
+        collapsed: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let (id, _) = section_id(section);
+        let (cued, cue) = &self.section_cue;
+        let turning = (*cued == Some(section) && cue.live_at(std::time::Instant::now()))
+            .then(|| cue.serial());
+        let turn = move |t: f32| {
+            gpui::Transformation::rotate(gpui::percentage(if collapsed {
+                0.25 * (1. - t)
+            } else {
+                0.25 * t
+            }))
+        };
+        let glyph = svg()
+            .path(Icon::ChevronRight.path())
+            .size(theme::icon_sm())
+            .text_color(theme::text_subtle());
+        let glyph = match turning {
+            Some(serial) => glyph
+                .with_animation(
+                    gpui::ElementId::Name(format!("{id}-chev-{serial}").into()),
+                    crate::motion::fast(),
+                    move |s, t| s.with_transformation(turn(t)),
+                )
+                .into_any_element(),
+            None => glyph.with_transformation(turn(1.)).into_any_element(),
+        };
+        let chev = format!("{id}-chev");
+        div()
+            .id(SharedString::from(chev.clone()))
+            .debug_selector(move || chev)
+            .size(theme::s_20())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .rounded(theme::r_4())
+            .hover(|s| s.bg(theme::wash_strong()))
+            .child(glyph)
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.toggle_section(section, cx);
+            }))
+    }
+}
+
+/// The empty width of a tree chevron, kept on a first-level row that has none so its icon
+/// stays on the headings' line.
+pub(in crate::workspace) fn chevron_gap() -> Div {
+    div().size(theme::s_20()).flex_none()
 }
 
 /// Section heading: its icon, then its title, a row as tall as the sidebar's rows in every
-/// density. `id` names the icon's debug selector (`{id}-icon`).
+/// density. `id` names the icon's debug selector (`{id}-icon`). The left padding is the gap
+/// after the chevron, or after [`chevron_gap`].
 pub(super) fn section_label(
     id: &'static str,
     icon: Icon,
@@ -177,7 +235,8 @@ pub(super) fn section_label(
         .flex()
         .items_center()
         .gap(theme::s_8())
-        .px(theme::s_8())
+        .pl(theme::s_4())
+        .pr(theme::s_8())
         // Section heading (like Files): item size, semibold and full ink, so the groups read as
         // headings rather than captions; the weight alone sets them apart from the items. The
         // icon is plain and muted, so it marks the group without competing with the colored
@@ -240,13 +299,20 @@ const fn section_icon(section: SidebarSection) -> Icon {
     }
 }
 
-/// What a heading does for the keyboard and screen readers: Enter collapses or expands it,
-/// Shift+F10 opens its menu and Shift+Alt with Up or Down moves its section (R-2).
+/// What a heading does for the keyboard and screen readers: Enter opens Home on This PC and
+/// collapses or expands the others, Left and Right expand or collapse, Shift+F10 opens its
+/// menu and Shift+Alt with Up or Down moves its section (R-2).
 fn heading_row(section: SidebarSection, collapsed: bool) -> NavRow {
     NavRow {
         depth: 0,
         expanded: Some(!collapsed),
-        open: Rc::new(move |this, _, cx| this.toggle_section(section, cx)),
+        open: Rc::new(move |this, window, cx| {
+            if section == SidebarSection::ThisPc {
+                this.open_this_pc(window, cx);
+            } else {
+                this.toggle_section(section, cx);
+            }
+        }),
         expand: Some(Rc::new(move |this, want, cx| {
             if want == collapsed {
                 this.toggle_section(section, cx);

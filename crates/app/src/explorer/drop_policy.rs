@@ -390,7 +390,7 @@ pub(crate) enum Role {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Zone {
     Middle,
-    /// The thin band at an item's start (top of a row, left of a tile).
+    /// The thin band at an item's start (the top of a favorite tile or a row).
     EdgeBefore,
     /// The thin band at an item's end.
     EdgeAfter,

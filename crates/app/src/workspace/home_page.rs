@@ -21,6 +21,8 @@ pub(super) struct HomeView {
     view: Entity<HomePage>,
     /// Tab that owns the page.
     pub(super) owner: super::pages::Owner,
+    /// Opened from This PC's heading. The page is the same as Home's; the selected row is not.
+    from_this_pc: bool,
     _events: Subscription,
 }
 
@@ -58,7 +60,8 @@ impl super::sidebar::Sidebar {
         if super::sidebar::section_hidden(SidebarSection::Home, cx) {
             return None;
         }
-        let open = self.props.home_open;
+        // The same page as This PC's body opens. Only the button that opened it is selected.
+        let open = self.props.home_open && !self.props.home_from_this_pc;
         // Lined up with the first row beside it, under the title row both share (#574): the tab
         // strip with tabs on top in their own row, the pane's row of buttons with tabs in the
         // sidebar or in the title bar. Centered on that row, so its text sits on the same line
@@ -90,19 +93,40 @@ impl super::sidebar::Sidebar {
                     .mr(theme::s_8())
                     .mb(theme::s_4())
             })
-            .pl(theme::s_8())
+            .pl(theme::s_4())
             .flex()
             .items_center()
-            .gap(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
-            .when(open, |d| d.bg(theme::selection()).text_color(theme::text()))
+            .when(open, |d| {
+                d.bg(theme::selection())
+                    .text_color(theme::text())
+                    .child(
+                        div()
+                            .debug_selector(|| "home-selected".to_owned())
+                            .absolute()
+                            .size_0(),
+                    )
+            })
             .when(!open, |d| {
                 d.text_color(theme::text_muted())
                     .hover(|s| s.bg(theme::wash()).text_color(theme::text()))
             })
-            .child(crate::assets::tinted(Icon::KfHome, theme::icon(), theme::text()))
-            .child(t!("home.title").into_owned())
+            // Same room as a heading's chevron, so the icon stays on that line.
+            .child(super::sidebar::chevron_gap())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .pl(theme::s_4())
+                    .child(crate::assets::tinted(
+                        Icon::KfHome,
+                        theme::icon(),
+                        theme::text(),
+                    ))
+                    .child(t!("home.title").into_owned()),
+            )
             .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
                 // Home while it is shown stays: closing it would close the tab that was
                 // opened for it (#581), and File Explorer's Home doesn't toggle either.
@@ -137,6 +161,27 @@ impl Workspace {
     /// Whether the active tab is showing Home.
     pub(super) fn home_open(&self) -> bool {
         self.home_here().is_some()
+    }
+
+    /// Whether the Home page the active tab shows was opened from This PC's heading.
+    pub(super) fn home_from_this_pc(&self) -> bool {
+        self.home_here().is_some_and(|p| p.from_this_pc)
+    }
+
+    /// Remembers which sidebar row opened the Home page the active tab shows.
+    fn mark_home_source(&mut self, from_this_pc: bool, cx: &mut Context<Self>) {
+        let Some(ix) = self.pages.homes.iter().position(|p| self.shows(&p.owner)) else {
+            return;
+        };
+        if self.pages.homes[ix].from_this_pc != from_this_pc {
+            self.pages.homes[ix].from_this_pc = from_this_pc;
+            cx.notify();
+        }
+    }
+
+    /// This PC's heading opens the same page as Home, and that heading is the selected row.
+    pub(super) fn open_this_pc(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_home_as_from(false, false, true, window, cx);
     }
 
     /// Removes the Home page the active tab shows and returns it.
@@ -261,6 +306,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_home_as_from(new_tab, start, false, window, cx);
+    }
+
+    /// [`Self::open_home_as`]. `from_this_pc`: This PC's heading asked, so that row is selected
+    /// rather than Home's, even though both show the same page.
+    fn open_home_as_from(
+        &mut self,
+        new_tab: bool,
+        start: bool,
+        from_this_pc: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if !home_on(cx) {
             self.open_user_folder(new_tab, window, cx);
             return;
@@ -277,11 +335,12 @@ impl Workspace {
             })
             .map(|p| p.owner.clone());
         if self.go_to_page(existing.as_ref(), window, cx) {
+            self.mark_home_source(from_this_pc, cx);
             return;
         }
         // A pinned tab keeps its folder: Home gets a tab of its own, as a folder does (#1558).
         let new_tab = new_tab || self.active_keeps_folder(cx);
-        self.open_home_fresh(new_tab, start || new_tab, window, cx);
+        self.open_home_fresh_from(new_tab, start || new_tab, from_this_pc, window, cx);
     }
 
     /// What opens instead of Home while it is off (`Settings::home_on`): the user folder, in a new
@@ -314,6 +373,18 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_home_fresh_from(new_tab, start, false, window, cx);
+    }
+
+    /// [`Self::open_home_fresh`], remembering whether This PC's heading asked for the page.
+    pub(super) fn open_home_fresh_from(
+        &mut self,
+        new_tab: bool,
+        start: bool,
+        from_this_pc: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if !home_on(cx) {
             if new_tab || start {
                 self.open_user_folder(new_tab, window, cx);
@@ -325,7 +396,7 @@ impl Workspace {
         } else {
             self.clear_pages_here();
         }
-        self.show_home(new_tab, window, cx);
+        self.show_home(new_tab, from_this_pc, window, cx);
         let view = self.active_view().clone();
         if view.update(cx, |e, _| e.enter_page(arke_core::NavPage::Home, start)) {
             self.note_navigation(view.entity_id(), cx);
@@ -343,7 +414,13 @@ impl Workspace {
 
     /// Shows the Home page over the active tab (`new_tab`: the tab was opened for it). The
     /// history is the caller's: this only draws the page.
-    pub(super) fn show_home(&mut self, new_tab: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn show_home(
+        &mut self,
+        new_tab: bool,
+        from_this_pc: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let shell = Arc::clone(&self.services.shell);
         // Its drives are those read last: one may have gone since without a notice (#1782).
         crate::drive_check::check(&shell, cx);
@@ -367,6 +444,7 @@ impl Workspace {
         self.pages.homes.push(HomeView {
             view,
             owner,
+            from_this_pc,
             _events: events,
         });
         self.focus_active(window, cx);

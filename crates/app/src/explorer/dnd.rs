@@ -1378,9 +1378,7 @@ pub(crate) enum Look {
 /// Which edges of a place are its [`Zone::EdgeBefore`] and [`Zone::EdgeAfter`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Edges {
-    /// Left and right (a tile).
-    LeftRight,
-    /// Top and bottom (a row).
+    /// Top and bottom (a favorite tile or a row).
     TopBottom,
 }
 
@@ -1582,17 +1580,13 @@ impl DropPlace {
 
     /// The part of it at `pos`, for a place drawn at `bounds`.
     fn zone_at(&self, bounds: Bounds<Pixels>, pos: Point<Pixels>) -> Zone {
-        let Some(edges) = self.edges else {
+        if self.edges.is_none() {
             return Zone::Middle;
-        };
-        let (start, end, at) = match edges {
-            Edges::LeftRight => (bounds.left(), bounds.right(), pos.x),
-            Edges::TopBottom => (bounds.top(), bounds.bottom(), pos.y),
-        };
+        }
         edge_zone(
-            f32::from(start),
-            f32::from(end),
-            f32::from(at),
+            f32::from(bounds.top()),
+            f32::from(bounds.bottom()),
+            f32::from(pos.y),
             f32::from(crate::theme::scaled_px(EDGE_BAND)),
         )
     }

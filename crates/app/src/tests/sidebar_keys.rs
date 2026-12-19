@@ -413,6 +413,61 @@ fn the_arrow_keys_switch_drives(cx: &mut TestAppContext) {
     assert_ne!(cursor(&ws, cx), first, "Home and End reach both ends");
 }
 
+/// Enter on This PC's heading opens Home, as a click on its body does; Left still collapses it.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn enter_on_this_pc_opens_home(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    key(cx, "f6");
+    key(cx, "home");
+    for _ in 0..40 {
+        if cursor(&ws, cx).as_deref() == Some("section-this-pc-header") {
+            break;
+        }
+        key(cx, "down");
+    }
+    assert_eq!(
+        cursor(&ws, cx).as_deref(),
+        Some("section-this-pc-header"),
+        "This PC's heading"
+    );
+    key(cx, "left");
+    assert!(
+        cx.update(|_, cx| {
+            crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .is_collapsed(crate::settings::SidebarSection::ThisPc)
+        }),
+        "Left collapses This PC"
+    );
+    key(cx, "right");
+    key(cx, "enter");
+    refresh(cx);
+    assert_eq!(
+        shown_page(cx),
+        Some(t!("home.title").into_owned()),
+        "Enter opens Home"
+    );
+    assert!(
+        !cx.update(|_, cx| {
+            crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .is_collapsed(crate::settings::SidebarSection::ThisPc)
+        }),
+        "and leaves This PC expanded"
+    );
+    assert!(
+        cx.debug_bounds("this-pc-selected").is_some(),
+        "This PC is the selected row"
+    );
+    assert!(
+        cx.debug_bounds("home-selected").is_none(),
+        "Home's row is not"
+    );
+}
+
 /// A click in the sidebar leaves the keyboard in the list, as before: the sidebar takes it only
 /// through F6.
 #[gpui::test]
